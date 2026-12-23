@@ -465,7 +465,7 @@ impl App {
         }
     }
 
-    fn reveal_selected_notes(&mut self, region: Id) {
+    pub(crate) fn reveal_selected_notes(&mut self, region: Id) {
         let rows = self.editor_rows(region);
         let pitches: Vec<u8> = self
             .project
@@ -509,6 +509,15 @@ impl App {
 
     fn midi_tools_menu(&mut self, ui: &mut egui::Ui, region: Id, clip_length: u64) {
         use fnoob_core::midi_tools as tools;
+        if ui
+            .button("Generate Notes...")
+            .on_hover_text("Make a drum rhythm or a melody that follows a drawn line")
+            .clicked()
+        {
+            self.generator.open = true;
+            ui.close();
+        }
+        ui.separator();
         ui.label(
             egui::RichText::new(
                 "Acts on the selected notes, or on every note when none is selected.",

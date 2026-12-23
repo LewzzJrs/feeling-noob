@@ -91,9 +91,10 @@ Done in Phase 34: CLAP plugin hosting next to VST3, with scanning, audio, notes,
 
 Done in Phase 35: warping of audio clips in the Clip Grid, with the same modes, tempo detection and markers as the timeline. Playing grid clips keep their musical position when the song tempo changes.
 
+Done in Phase 36: a Generate Notes window with a rhythm generator (hits on the strong steps first, variation, splits and accents) and a shape generator (a melody that follows a drawn line, in the song key).
+
 Not started, in rough priority order:
 
-- MIDI tools: rhythm and shape generators
 - Clip envelopes
 - Groove templates
 - Recording one track's output into another, sidechain for plugins

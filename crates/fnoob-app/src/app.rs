@@ -147,6 +147,7 @@ pub struct App {
     pub(crate) height_backup: Option<Vec<(Id, f32)>>,
     pub(crate) bar_widths: HashMap<&'static str, f32>,
     pub(crate) quantize_open: bool,
+    pub(crate) generator: crate::generate::Generator,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -253,6 +254,7 @@ impl App {
             height_backup: None,
             bar_widths: HashMap::new(),
             quantize_open: false,
+            generator: Default::default(),
             view: View {
                 pixels_per_tick: 0.04,
                 scroll_tick: 0.0,
@@ -2179,6 +2181,7 @@ impl eframe::App for App {
         self.bounce_windows(&ctx);
         self.midi_map_window(&ctx);
         self.quantize_window(&ctx);
+        self.generate_window(&ctx);
         self.plugin_manager(&ctx);
         self.new_tracks_window(&ctx);
         self.confirm_window(&ctx);

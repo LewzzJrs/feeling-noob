@@ -10,6 +10,7 @@ mod controlbar;
 mod detail;
 mod devices;
 mod files;
+mod generate;
 mod inspector;
 mod instrument;
 mod keys;
