@@ -110,6 +110,30 @@ fn process_does_not_allocate() {
         settings.follow.chance_a = 0.5;
         settings.launch = fnoob_core::session::LaunchMode::Repeat;
     }
+    {
+        use fnoob_core::clip_envelope::add_point;
+        use fnoob_core::model::AutomationParam;
+        for t in &mut project.tracks[..2] {
+            let slot = t.strip.inserts.first().map(|s| s.id);
+            let regions = t
+                .regions
+                .iter_mut()
+                .chain(t.session.iter_mut().flatten().map(|c| &mut c.region));
+            for region in regions {
+                for param in [
+                    AutomationParam::Volume,
+                    AutomationParam::Pan,
+                    AutomationParam::Send(1),
+                ] {
+                    add_point(region, param, 0, 0.0);
+                    add_point(region, param, 900, 0.5);
+                }
+                if let Some(slot) = slot {
+                    add_point(region, AutomationParam::Device(slot, 0), 100, 0.3);
+                }
+            }
+        }
+    }
     project.launch_quantize = fnoob_core::session::LaunchQuantize::Sixteenth;
     project.tracks[1].record_enabled = true;
     let mut pool = AudioPool::new();

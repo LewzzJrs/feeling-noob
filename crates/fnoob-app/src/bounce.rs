@@ -207,7 +207,16 @@ impl App {
                 for send in &mut other.strip.sends {
                     send.level_db = SILENT_DB;
                 }
-                other.automation = Default::default();
+                other.automation = fnoob_core::model::Automation {
+                    devices: std::mem::take(&mut other.automation.devices),
+                    ..Default::default()
+                };
+                for region in &mut other.regions {
+                    region.envelopes = fnoob_core::model::Automation {
+                        devices: std::mem::take(&mut region.envelopes.devices),
+                        ..Default::default()
+                    };
+                }
             } else {
                 other.mute = true;
                 other.solo = false;

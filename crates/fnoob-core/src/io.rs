@@ -314,6 +314,12 @@ fn validate_track(project: &Project, track: &Track) -> Result<(), String> {
             return Err(format!("track {} has invalid automation", track.id));
         }
     }
+    if !track
+        .all_regions()
+        .all(|r| crate::clip_envelope::is_valid(&r.envelopes))
+    {
+        return Err(format!("track {} has invalid clip envelopes", track.id));
+    }
     let instrument_ok = match &track.instrument {
         Some(Instrument::BasicSynth(params)) => params.is_valid(),
         Some(Instrument::Sampler(params)) => params.is_valid(),

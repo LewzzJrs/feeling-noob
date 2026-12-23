@@ -9,6 +9,7 @@ mod chain;
 mod controlbar;
 mod detail;
 mod devices;
+mod envelope_view;
 mod files;
 mod generate;
 mod inspector;

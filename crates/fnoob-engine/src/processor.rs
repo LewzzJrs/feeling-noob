@@ -595,6 +595,11 @@ impl Processor {
         self.release_scheduled();
     }
 
+    #[cfg(test)]
+    pub(crate) fn plan(&self) -> &RenderPlan {
+        &self.plan
+    }
+
     fn set_plan(&mut self, mut plan: Box<RenderPlan>) {
         let retime =
             (plan.timeline != self.plan.timeline).then_some((self.plan.timeline, plan.timeline));
@@ -614,11 +619,13 @@ impl Processor {
             }
             if let Some(old) = self.plan.tracks.iter().find(|t| t.id == track.id) {
                 track.session.take_state(&old.session, retime);
+                track.mods.carry(&old.mods);
             }
         }
         for track in &mut plan.audio_tracks {
             if let Some(old) = self.plan.audio_tracks.iter().find(|t| t.id == track.id) {
                 track.session.take_state(&old.session, retime);
+                track.mods.carry(&old.mods);
             }
         }
         let old = std::mem::replace(&mut self.plan, plan);
@@ -706,6 +713,24 @@ impl Processor {
             Command::SetBuiltinParams { slot, params } => {
                 if let Some(Some(EngineSlot::Builtin(effect))) = self.plugins.get_mut(slot) {
                     effect.set_params(params);
+                }
+                let plan = &mut self.plan;
+                let automation = plan
+                    .tracks
+                    .iter_mut()
+                    .flat_map(|t| &mut t.device_automation)
+                    .chain(
+                        plan.audio_tracks
+                            .iter_mut()
+                            .flat_map(|t| &mut t.device_automation),
+                    )
+                    .chain(
+                        plan.groups
+                            .iter_mut()
+                            .flat_map(|g| &mut g.device_automation),
+                    );
+                for device in automation.filter(|d| d.slot == slot && d.base.is_some()) {
+                    device.base = Some(params);
                 }
             }
             Command::LiveNote(event) => self.live_event(event),
@@ -935,6 +960,7 @@ impl Processor {
                     }
                 }
             }
+            step_mods(&mut track.mods, &track.session, frame, position);
             track.session.advance();
             if let Some((pitch, velocity, end)) =
                 track.arp.as_mut().and_then(|arp| arp.tick(position))
@@ -944,6 +970,7 @@ impl Processor {
         }
         for track in &mut self.plan.audio_tracks {
             track.session.step(position, quantum, &mut self.rng);
+            step_mods(&mut track.mods, &track.session, frame, position);
             if !track.audible {
                 track.session.advance();
             }
@@ -1035,6 +1062,14 @@ impl Processor {
                     true
                 }
             };
+            if !playing {
+                for track in &mut self.plan.tracks {
+                    track.mods.rest(f);
+                }
+                for track in &mut self.plan.audio_tracks {
+                    track.mods.rest(f);
+                }
+            }
             let position = self.position;
             self.positions[f] = position;
             self.click[f] = self.metronome.next_sample();
@@ -1123,7 +1158,12 @@ impl Processor {
                             &transport,
                         );
                     }
-                    apply_device_automation(&mut self.plugins, &track.device_automation, start);
+                    apply_device_automation(
+                        &mut self.plugins,
+                        &track.device_automation,
+                        Some(&track.mods),
+                        start,
+                    );
                     run_inserts(
                         &mut self.plugins,
                         &track.strip.inserts,
@@ -1133,7 +1173,11 @@ impl Processor {
                     );
                     for f in 0..frames {
                         let track = &self.plan.tracks[index];
-                        let strip = track.strip.at(&track.envelopes, self.positions[f]);
+                        let strip = track.strip.at(
+                            &track.envelopes,
+                            self.positions[f],
+                            track.mods.offsets(f),
+                        );
                         let (left, right) = (track.left[f], track.right[f]);
                         self.mix_frame(&strip, left, right, f);
                     }
@@ -1150,7 +1194,12 @@ impl Processor {
                         frames,
                     );
                     let track = &mut self.plan.audio_tracks[index];
-                    apply_device_automation(&mut self.plugins, &track.device_automation, start);
+                    apply_device_automation(
+                        &mut self.plugins,
+                        &track.device_automation,
+                        Some(&track.mods),
+                        start,
+                    );
                     run_inserts(
                         &mut self.plugins,
                         &track.strip.inserts,
@@ -1160,7 +1209,11 @@ impl Processor {
                     );
                     for f in 0..frames {
                         let track = &self.plan.audio_tracks[index];
-                        let strip = track.strip.at(&track.envelopes, self.positions[f]);
+                        let strip = track.strip.at(
+                            &track.envelopes,
+                            self.positions[f],
+                            track.mods.offsets(f),
+                        );
                         let (left, right) = (track.left[f], track.right[f]);
                         self.mix_frame(&strip, left, right, f);
                     }
@@ -1180,7 +1233,7 @@ impl Processor {
             );
             {
                 let group = &mut self.plan.groups[index];
-                apply_device_automation(&mut self.plugins, &group.device_automation, start);
+                apply_device_automation(&mut self.plugins, &group.device_automation, None, start);
                 run_inserts(
                     &mut self.plugins,
                     &group.strip.inserts,
@@ -1191,7 +1244,7 @@ impl Processor {
             }
             for f in 0..frames {
                 let group = &self.plan.groups[index];
-                let mut strip = group.strip.at(&group.envelopes, self.positions[f]);
+                let mut strip = group.strip.at(&group.envelopes, self.positions[f], None);
                 strip.route = None;
                 strip.group = strip.group.filter(|p| *p != index);
                 let (left, right) = (group.left[f], group.right[f]);
@@ -1303,9 +1356,23 @@ fn run_plugin(
     }
 }
 
+fn step_mods(
+    mods: &mut crate::clip_mod::ClipMods,
+    session: &crate::session::Session,
+    frame: usize,
+    position: u64,
+) {
+    let slot = session
+        .play
+        .playing
+        .map(|slot| (slot, session.play.elapsed));
+    mods.step(frame, position, session.play.overrides, slot);
+}
+
 fn apply_device_automation(
     plugins: &mut [Option<EngineSlot>],
     automation: &[crate::plan::DeviceAutomation],
+    mods: Option<&crate::clip_mod::ClipMods>,
     position: u64,
 ) {
     for device in automation {
@@ -1318,6 +1385,10 @@ fn apply_device_automation(
                     };
                     let current = params.normal(param).unwrap_or(0.0);
                     params.set_normal(param, crate::plan::envelope_at(lane, position, current));
+                }
+                for (param, offset) in mods.iter().flat_map(|m| m.device(0, device.slot)) {
+                    let current = params.normal(param).unwrap_or(0.0);
+                    params.set_normal(param, (current + offset).clamp(0.0, 1.0));
                 }
                 effect.set_params(params);
             }

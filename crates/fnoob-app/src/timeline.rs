@@ -289,7 +289,7 @@ fn base_value(track: &Track, param: AutomationParam, plugins: &PluginParams) -> 
     }
 }
 
-fn device_effect(track: &Track, slot: Id) -> Option<fnoob_core::effects::BuiltinEffect> {
+pub(crate) fn device_effect(track: &Track, slot: Id) -> Option<fnoob_core::effects::BuiltinEffect> {
     track
         .strip
         .inserts
@@ -427,7 +427,7 @@ impl Geometry {
 }
 
 impl App {
-    fn snapped(&self, tick: u64) -> u64 {
+    pub(crate) fn snapped(&self, tick: u64) -> u64 {
         if self.project.snap.enabled {
             self.project
                 .meter()

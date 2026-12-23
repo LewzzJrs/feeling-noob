@@ -224,6 +224,7 @@ fn new_clip(
             fade_in_curve: 0.0,
             fade_out_curve: 0.0,
             warp_markers: Vec::new(),
+            envelopes: Default::default(),
             id: project.alloc_id(),
             name,
             start_tick: 0,

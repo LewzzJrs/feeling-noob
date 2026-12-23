@@ -1,4 +1,5 @@
 use crate::audio_data::{AudioData, AudioPool};
+use crate::clip_mod::{ClipMods, Offsets};
 use crate::session::Session;
 use crate::synth::Synth;
 use fnoob_core::model::{
@@ -31,6 +32,7 @@ pub struct TrackPlan {
     pub audible: bool,
     pub strip: StripPlan,
     pub envelopes: Envelopes,
+    pub mods: ClipMods,
     pub device_automation: Vec<DeviceAutomation>,
     pub keys: Vec<(usize, Node)>,
     pub notes: Vec<PlannedNote>,
@@ -148,9 +150,7 @@ fn device_automation(
     timeline: Timeline,
     plugins: &PluginMap,
 ) -> Vec<DeviceAutomation> {
-    if track.automation_off {
-        return Vec::new();
-    }
+    let on = !track.automation_off;
     track
         .strip
         .inserts
@@ -162,7 +162,7 @@ fn device_automation(
                 .automation
                 .devices
                 .iter()
-                .filter(|l| l.slot == slot.id && !l.points.is_empty())
+                .filter(|l| on && l.slot == slot.id && !l.points.is_empty())
                 .map(|l| {
                     (
                         l.param,
@@ -173,7 +173,8 @@ fn device_automation(
                     )
                 })
                 .collect();
-            (!lanes.is_empty()).then_some(DeviceAutomation {
+            let shaped = base.is_some() && crate::clip_mod::uses_device(track, slot.id);
+            (shaped || !lanes.is_empty()).then_some(DeviceAutomation {
                 slot: index,
                 base,
                 lanes,
@@ -239,6 +240,7 @@ pub struct AudioTrackPlan {
     pub audible: bool,
     pub strip: StripPlan,
     pub envelopes: Envelopes,
+    pub mods: ClipMods,
     pub device_automation: Vec<DeviceAutomation>,
     pub keys: Vec<(usize, Node)>,
     pub clips: Vec<Clip>,
@@ -450,19 +452,25 @@ impl StripPlan {
         }
     }
 
-    pub fn at(&self, envelopes: &Envelopes, sample: u64) -> StripPlan {
-        if envelopes.is_empty() {
+    pub fn at(&self, envelopes: &Envelopes, sample: u64, offsets: Option<Offsets>) -> StripPlan {
+        if envelopes.is_empty() && offsets.is_none() {
             return *self;
         }
         let volume = envelope_at(&envelopes.volume, sample, self.volume_db);
         let pan = envelope_at(&envelopes.pan, sample, self.pan);
-        let gain = db_to_gain(if volume <= -60.0 { -144.0 } else { volume });
-        let (left, right) = pan_gains(pan);
+        let gain = db_to_gain(if volume <= -60.0 { -144.0 } else { volume })
+            * offsets.map_or(1.0, |o| o.gain);
+        let (left, right) = pan_gains(pan + offsets.map_or(0.0, |o| o.pan));
         let mut sends = self.sends;
         for (target, lane) in sends.iter_mut().zip(&envelopes.sends) {
             if !lane.is_empty() {
                 let db = envelope_at(lane, sample, 0.0);
                 *target = db_to_gain(if db <= -60.0 { -144.0 } else { db });
+            }
+        }
+        if let Some(offsets) = offsets {
+            for (target, factor) in sends.iter_mut().zip(offsets.sends) {
+                *target *= factor;
             }
         }
         StripPlan {
@@ -542,6 +550,7 @@ fn audio_track_plans(
                 audible,
                 strip: member_strip(project, track, index, plugins),
                 envelopes: Envelopes::for_track(track, timeline),
+                mods: ClipMods::build(track, timeline, plugins),
                 device_automation: device_automation(track, timeline, plugins),
                 keys: Vec::new(),
                 clips,
@@ -595,6 +604,7 @@ fn frozen_plan(
         audible,
         strip,
         envelopes: Envelopes::for_track(track, timeline),
+        mods: ClipMods::build(track, timeline, plugins),
         device_automation: device_automation(track, timeline, plugins),
         keys: Vec::new(),
         clips,
@@ -760,6 +770,7 @@ fn track_plans(
                 audible,
                 strip: member_strip(project, track, index, plugins),
                 envelopes: Envelopes::for_track(track, timeline),
+                mods: ClipMods::build(track, timeline, plugins),
                 device_automation: device_automation(track, timeline, plugins),
                 keys: Vec::new(),
                 notes,
@@ -908,7 +919,7 @@ mod tests {
         let plan = RenderPlan::from_project(&p, 48_000);
         let track = &plan.tracks[0];
         assert_eq!(track.strip.sends[0], 0.0);
-        let strip = track.strip.at(&track.envelopes, 100);
+        let strip = track.strip.at(&track.envelopes, 100, None);
         assert!((strip.sends[0] - 1.0).abs() < 1e-6);
     }
 

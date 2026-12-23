@@ -376,11 +376,22 @@ impl App {
         let (channels, total) = (data.channels, data.frames);
         let mut created = None;
         let mut file = None;
+        let envelopes = self
+            .project
+            .track(track)
+            .map(|t| {
+                let regions: Vec<_> = t.regions.iter().collect();
+                fnoob_core::clip_envelope::joined(&regions, start, end)
+            })
+            .unwrap_or_default();
         self.edit(|p| {
             fnoob_core::takes::clear_range(p, track, start, end);
             let added = edit::add_audio_file(p, rel.clone(), channels, total);
             file = Some(added);
             created = edit::add_audio_region(p, track, start, added, 0);
+            if let Some(region) = created.and_then(|id| edit::region_mut(p, id)) {
+                region.envelopes = envelopes;
+            }
         });
         if let Some(file) = file {
             self.pool.insert(file, Arc::new(data));

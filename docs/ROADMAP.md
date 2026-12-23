@@ -93,9 +93,10 @@ Done in Phase 35: warping of audio clips in the Clip Grid, with the same modes, 
 
 Done in Phase 36: a Generate Notes window with a rhythm generator (hits on the strong steps first, variation, splits and accents) and a shape generator (a melody that follows a drawn line, in the song key).
 
+Done in Phase 37: clip envelopes for volume, pan, sends and built-in effect parameters, on timeline and Clip Grid clips, drawn in the Clip View. Values are added to the track settings and automation, and follow splitting, trimming, looping, joining and freezing.
+
 Not started, in rough priority order:
 
-- Clip envelopes
 - Groove templates
 - Recording one track's output into another, sidechain for plugins
 - Crossfader and cue output

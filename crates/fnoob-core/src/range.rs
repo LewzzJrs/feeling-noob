@@ -96,12 +96,7 @@ pub fn insert_time(project: &mut Project, at: u64, length: u64) {
                 shift(&mut region.start_tick);
             }
         }
-        for point in track
-            .automation
-            .volume
-            .iter_mut()
-            .chain(track.automation.pan.iter_mut())
-        {
+        for point in track.automation.lanes_mut().flatten() {
             shift(&mut point.tick);
         }
     }
@@ -139,7 +134,7 @@ pub fn delete_time(project: &mut Project, start: u64, end: u64) {
                 pull(&mut region.start_tick);
             }
         }
-        for points in [&mut track.automation.volume, &mut track.automation.pan] {
+        for points in track.automation.lanes_mut() {
             points.retain(|p| !inside(p.tick));
             for point in points.iter_mut() {
                 pull(&mut point.tick);
@@ -174,6 +169,7 @@ pub fn consolidate_midi(project: &mut Project, track: Id, start: u64, end: u64) 
         .filter(|r| r.start_tick < end && r.end_tick() > start)
         .collect();
     let name = touched.first()?.name.clone();
+    let envelopes = crate::clip_envelope::joined(&touched, start, end);
     let mut notes = Vec::new();
     for region in &touched {
         if let RegionContent::Midi { notes: inner } = &region.content {
@@ -201,6 +197,7 @@ pub fn consolidate_midi(project: &mut Project, track: Id, start: u64, end: u64) 
     if let Some(region) = crate::edit::region_mut(project, id) {
         region.name = name;
         region.content = RegionContent::Midi { notes };
+        region.envelopes = envelopes;
     }
     Some(id)
 }

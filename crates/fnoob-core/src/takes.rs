@@ -119,6 +119,7 @@ pub(crate) fn piece(project: &Project, region: &Region, start: u64, end: u64) ->
             }
         }
     }
+    crate::clip_envelope::cut_start(&mut copy.envelopes, cut);
     copy.start_tick = from;
     copy.length_tick = to - from;
     copy.fade_in_tick = 0;

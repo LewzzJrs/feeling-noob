@@ -758,6 +758,8 @@ pub struct Region {
     pub fade_out_curve: f32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warp_markers: Vec<WarpMarker>,
+    #[serde(default, skip_serializing_if = "Automation::is_empty")]
+    pub envelopes: Automation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -983,6 +985,17 @@ impl Automation {
                 &mut self.devices[index].points
             }
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lanes().all(|(_, lane)| lane.is_empty())
+    }
+
+    pub fn lanes_mut(&mut self) -> impl Iterator<Item = &mut Vec<AutomationPoint>> {
+        [&mut self.volume, &mut self.pan]
+            .into_iter()
+            .chain(self.sends.iter_mut())
+            .chain(self.devices.iter_mut().map(|l| &mut l.points))
     }
 
     pub fn lanes(&self) -> impl Iterator<Item = (AutomationParam, &[AutomationPoint])> {

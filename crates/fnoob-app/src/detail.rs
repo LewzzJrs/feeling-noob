@@ -89,6 +89,11 @@ impl App {
             {
                 self.show_devices();
             }
+            if !self.devices_open
+                && let Some(id) = self.detail_target()
+            {
+                self.envelope_header(ui, id);
+            }
             ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
                 if hint(ui.small_button("Hide"), "Hide this area (Ctrl+Alt+L).").clicked() {
                     self.run(Command::ToggleDetail);
@@ -137,6 +142,10 @@ impl App {
                 },
             );
             ui.separator();
+            if self.envelopes.open {
+                self.envelope_view(ui, &region);
+                return;
+            }
             ui.vertical(|ui| match region.content {
                 RegionContent::Midi { .. } => {
                     if self.editor.region != Some(id) {

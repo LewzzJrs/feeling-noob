@@ -1,6 +1,7 @@
 pub mod arp;
 pub mod audio_data;
 pub mod bounce;
+pub mod clip_mod;
 pub mod decode;
 pub mod device;
 pub mod effects;

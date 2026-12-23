@@ -1,5 +1,6 @@
 pub mod capture;
 pub mod catalog;
+pub mod clip_envelope;
 pub mod edit;
 pub mod effects;
 pub mod fsutil;

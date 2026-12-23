@@ -148,6 +148,7 @@ pub struct App {
     pub(crate) bar_widths: HashMap<&'static str, f32>,
     pub(crate) quantize_open: bool,
     pub(crate) generator: crate::generate::Generator,
+    pub(crate) envelopes: crate::envelope_view::EnvelopeView,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -255,6 +256,7 @@ impl App {
             bar_widths: HashMap::new(),
             quantize_open: false,
             generator: Default::default(),
+            envelopes: Default::default(),
             view: View {
                 pixels_per_tick: 0.04,
                 scroll_tick: 0.0,

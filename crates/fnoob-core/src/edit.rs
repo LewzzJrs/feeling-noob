@@ -1,7 +1,7 @@
 use crate::model::{
-    AudioFile, AudioInput, AutomationParam, AutomationPoint, ChannelStrip, Id, Instrument,
-    MAX_GAIN_DB, MIN_GAIN_DB, Marker, Note, Project, Region, RegionContent, TRACK_COLORS, Track,
-    TrackKind,
+    AudioFile, AudioInput, Automation, AutomationParam, AutomationPoint, ChannelStrip, Id,
+    Instrument, MAX_GAIN_DB, MIN_GAIN_DB, Marker, Note, Project, Region, RegionContent,
+    TRACK_COLORS, Track, TrackKind,
 };
 use crate::time::{Timeline, snap_floor};
 
@@ -45,6 +45,9 @@ pub fn flatten_track(project: &mut Project, track: Id) -> Option<Id> {
     let name = project.track(track)?.name.clone();
     let id = project.alloc_id();
     let target = project.track_mut(track)?;
+    let regions: Vec<&Region> = target.regions.iter().collect();
+    let mut envelopes = crate::clip_envelope::joined(&regions, 0, length_tick);
+    envelopes.devices.clear();
     target.kind = TrackKind::Audio;
     target.instrument = None;
     target.audio_input = Some(AudioInput::default());
@@ -58,6 +61,7 @@ pub fn flatten_track(project: &mut Project, track: Id) -> Option<Id> {
         fade_in_curve: 0.0,
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
+        envelopes,
         id,
         name,
         start_tick: 0,
@@ -135,6 +139,14 @@ pub fn duplicate_loop(project: &mut Project, id: Id) -> bool {
         return false;
     };
     let span = region.loop_ticks.unwrap_or(region.length_tick);
+    let repeated = {
+        let mut twice = region.clone();
+        twice.muted = false;
+        twice.loop_ticks = Some(span);
+        twice.length_tick = span * 2;
+        let start = twice.start_tick;
+        crate::clip_envelope::joined(&[&twice], start, start + span * 2)
+    };
     let RegionContent::Midi { notes } = &mut region.content else {
         return false;
     };
@@ -151,6 +163,9 @@ pub fn duplicate_loop(project: &mut Project, id: Id) -> bool {
     notes.sort_by_key(|n| (n.start_tick, n.pitch));
     if region.loop_ticks.is_some() {
         region.loop_ticks = Some(span * 2);
+    }
+    if !region.envelopes.is_empty() {
+        region.envelopes = repeated;
     }
     region.length_tick = region.length_tick.max(span * 2);
     true
@@ -316,6 +331,17 @@ pub fn add_return(
     Some(index)
 }
 
+fn all_envelopes(track: &mut crate::model::Track) -> impl Iterator<Item = &mut Automation> {
+    std::iter::once(&mut track.automation).chain(
+        track
+            .regions
+            .iter_mut()
+            .chain(track.session.iter_mut().flatten().map(|c| &mut c.region))
+            .chain(track.takes.iter_mut().flat_map(|l| l.regions.iter_mut()))
+            .map(|r| &mut r.envelopes),
+    )
+}
+
 pub fn delete_return(project: &mut Project, index: usize) -> bool {
     if index >= project.returns.len() {
         return false;
@@ -324,6 +350,11 @@ pub fn delete_return(project: &mut Project, index: usize) -> bool {
     for track in &mut project.tracks {
         if index < track.strip.sends.len() {
             track.strip.sends.remove(index);
+        }
+        for envelopes in all_envelopes(track) {
+            if index < envelopes.sends.len() {
+                envelopes.sends.remove(index);
+            }
         }
     }
     true
@@ -400,6 +431,7 @@ pub fn add_midi_region(
         fade_in_curve: 0.0,
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
+        envelopes: Default::default(),
         id,
         name: track.name.clone(),
         start_tick,
@@ -664,6 +696,10 @@ pub fn set_warp(project: &mut Project, region: Id, warp: Option<crate::model::Wa
     );
     match region_mut(project, region) {
         Some(r) => {
+            crate::clip_envelope::stretch(
+                &mut r.envelopes,
+                length as f64 / r.length_tick.max(1) as f64,
+            );
             r.warp = warp;
             r.length_tick = length;
             r.loop_ticks = looped;
@@ -740,12 +776,18 @@ pub fn split_regions_at(project: &mut Project, ids: &[Id], tick: u64) -> Vec<Id>
             let region = &mut project.tracks[track_index].regions[index];
             let cut = tick - region.start_tick;
             let content = split_content(region, cut, cut_frames);
+            let mut envelopes = region.envelopes.clone();
+            crate::clip_envelope::cut_start(
+                &mut envelopes,
+                region.loop_ticks.map_or(cut, |l| cut % l.max(1)),
+            );
             let right = Region {
                 loop_ticks: None,
                 warp: None,
                 fade_in_curve: 0.0,
                 fade_out_curve: 0.0,
                 warp_markers: Vec::new(),
+                envelopes,
                 id,
                 name: region.name.clone(),
                 start_tick: tick,
@@ -916,6 +958,7 @@ pub fn add_audio_region(
         fade_in_curve: 0.0,
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
+        envelopes: Default::default(),
         id,
         name,
         start_tick,
@@ -1225,6 +1268,11 @@ pub fn trim_region_start(project: &mut Project, id: Id, new_start: u64) -> bool 
             });
         }
     }
+    if delta > 0 {
+        crate::clip_envelope::cut_start(&mut region.envelopes, delta as u64);
+    } else {
+        crate::clip_envelope::extend_start(&mut region.envelopes, delta.unsigned_abs());
+    }
     region.start_tick = new_start;
     region.length_tick = end - new_start;
     region.fade_in_tick = region.fade_in_tick.min(region.length_tick);
@@ -1366,8 +1414,16 @@ fn give_new_ids(project: &mut Project, track: &mut crate::model::Track) {
     if let Some(Instrument::Vst3(slot)) = &mut track.instrument {
         slot.id = project.alloc_id();
     }
+    let mut renamed = Vec::new();
     for slot in &mut track.strip.inserts {
-        slot.id = project.alloc_id();
+        let id = project.alloc_id();
+        renamed.push((slot.id, id));
+        slot.id = id;
+    }
+    for lane in all_envelopes(track).flat_map(|e| e.devices.iter_mut()) {
+        if let Some((_, id)) = renamed.iter().find(|(old, _)| *old == lane.slot) {
+            lane.slot = *id;
+        }
     }
 }
 
