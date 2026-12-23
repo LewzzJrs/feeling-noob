@@ -89,9 +89,10 @@ Done in Phase 33: filled waveforms with peak and RMS layers and stereo lanes, st
 
 Done in Phase 34: CLAP plugin hosting next to VST3, with scanning, audio, notes, parameters and their automation, saved state and editor windows.
 
+Done in Phase 35: warping of audio clips in the Clip Grid, with the same modes, tempo detection and markers as the timeline. Playing grid clips keep their musical position when the song tempo changes.
+
 Not started, in rough priority order:
 
-- Warping of Clip Grid clips
 - MIDI tools: rhythm and shape generators
 - Clip envelopes
 - Groove templates

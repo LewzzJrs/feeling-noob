@@ -1053,6 +1053,9 @@ impl App {
                 }
             });
         }
+        if clip.region.audio_file().is_some() {
+            self.warp_controls(ui, &clip.region);
+        }
         let mut legato = clip.legato;
         if ui
             .checkbox(&mut legato, "Legato")

@@ -94,6 +94,25 @@ pub struct ClipWarp {
 }
 
 impl ClipWarp {
+    pub fn of(
+        region: &fnoob_core::model::Region,
+        data: &AudioData,
+        timeline: Timeline,
+    ) -> Option<Self> {
+        use fnoob_core::model::{WarpMap, WarpMode};
+        let warp = region.warp?;
+        let map = WarpMap::new(warp, &region.warp_markers, timeline.sample_rate);
+        Some(Self {
+            repitch: warp.mode == WarpMode::Repitch,
+            onsets: (warp.mode == WarpMode::Beats).then(|| data.onsets()),
+            start_tick: region.start_tick as f64,
+            origin: map.tick(region.audio_offset() as f64),
+            loop_ticks: region.loop_ticks.map_or(0.0, |t| t as f64),
+            map,
+            timeline,
+        })
+    }
+
     pub fn musical_at(&self, sample: u64) -> (f64, f64) {
         let now = self.timeline.sample_to_tick_f64(sample as f64);
         let mut ticks = now - self.start_tick;
@@ -491,23 +510,7 @@ fn audio_track_plans(
                     };
                     let start = timeline.tick_to_sample(region.start_tick);
                     let end = timeline.tick_to_sample(region.end_tick());
-                    let warp = region.warp.map(|w| {
-                        let map = fnoob_core::model::WarpMap::new(
-                            w,
-                            &region.warp_markers,
-                            timeline.sample_rate,
-                        );
-                        ClipWarp {
-                            repitch: w.mode == fnoob_core::model::WarpMode::Repitch,
-                            onsets: (w.mode == fnoob_core::model::WarpMode::Beats)
-                                .then(|| data.onsets()),
-                            start_tick: region.start_tick as f64,
-                            origin: map.tick(offset_frames as f64),
-                            loop_ticks: region.loop_ticks.map_or(0.0, |t| t as f64),
-                            map,
-                            timeline,
-                        }
-                    });
+                    let warp = ClipWarp::of(region, data, timeline);
                     (end > start && offset_frames < data.frames).then(|| Clip {
                         start,
                         end,

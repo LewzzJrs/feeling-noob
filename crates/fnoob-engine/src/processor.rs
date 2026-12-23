@@ -596,7 +596,9 @@ impl Processor {
     }
 
     fn set_plan(&mut self, mut plan: Box<RenderPlan>) {
-        if plan.timeline != self.plan.timeline {
+        let retime =
+            (plan.timeline != self.plan.timeline).then_some((self.plan.timeline, plan.timeline));
+        if retime.is_some() {
             let tick = self.plan.timeline.sample_to_tick_f64(self.position as f64);
             self.position = plan.timeline.tick_to_sample_f64(tick).round() as u64;
         }
@@ -611,12 +613,12 @@ impl Processor {
                 }
             }
             if let Some(old) = self.plan.tracks.iter().find(|t| t.id == track.id) {
-                track.session.take_state(&old.session);
+                track.session.take_state(&old.session, retime);
             }
         }
         for track in &mut plan.audio_tracks {
             if let Some(old) = self.plan.audio_tracks.iter().find(|t| t.id == track.id) {
-                track.session.take_state(&old.session);
+                track.session.take_state(&old.session, retime);
             }
         }
         let old = std::mem::replace(&mut self.plan, plan);
@@ -1504,7 +1506,7 @@ fn frame_at(data: &AudioData, position: f64) -> (f32, f32) {
 const SLICE_FADE: f64 = 96.0;
 
 fn beat_frame(
-    clip: &crate::plan::Clip,
+    data: &AudioData,
     warp: &crate::plan::ClipWarp,
     onsets: &[u64],
     position: u64,
@@ -1529,22 +1531,23 @@ fn beat_frame(
     if gain <= 0.0 {
         return (0.0, 0.0);
     }
-    let (l, r) = frame_at(&clip.data, source);
+    let (l, r) = frame_at(data, source);
     (l * gain, r * gain)
 }
 
-fn warped_frame(
-    clip: &crate::plan::Clip,
+pub(crate) fn warped_frame(
+    data: &AudioData,
     warp: &crate::plan::ClipWarp,
+    start: u64,
     position: u64,
 ) -> (f32, f32) {
     if warp.repitch {
-        return frame_at(&clip.data, warp.source_at(position));
+        return frame_at(data, warp.source_at(position));
     }
     if let Some(onsets) = &warp.onsets {
-        return beat_frame(clip, warp, onsets, position);
+        return beat_frame(data, warp, onsets, position);
     }
-    let into = position - clip.start;
+    let into = position.saturating_sub(start);
     let grain = into / HOP;
     let (mut left, mut right) = (0.0, 0.0);
     for index in [grain.checked_sub(1), Some(grain)].into_iter().flatten() {
@@ -1556,8 +1559,8 @@ fn warped_frame(
             let phase = std::f32::consts::PI * inside as f32 / GRAIN as f32;
             phase.sin() * phase.sin()
         };
-        let source = warp.source_at(clip.start + begin) + inside as f64;
-        let (l, r) = frame_at(&clip.data, source);
+        let source = warp.source_at(start + begin) + inside as f64;
+        let (l, r) = frame_at(data, source);
         left += l * weight;
         right += r * weight;
     }
@@ -1601,7 +1604,7 @@ fn clip_frame(track: &mut AudioTrackPlan, position: u64) -> (f32, f32) {
                 };
             }
             let (l, r) = match &clip.warp {
-                Some(warp) => warped_frame(clip, warp, position),
+                Some(warp) => warped_frame(&clip.data, warp, clip.start, position),
                 None => {
                     let source = if clip.loop_len > 0 {
                         into % clip.loop_len

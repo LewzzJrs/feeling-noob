@@ -1,5 +1,5 @@
 use crate::audio_data::{AudioData, AudioPool};
-use crate::plan::PlannedNote;
+use crate::plan::{ClipWarp, PlannedNote};
 use fnoob_core::model::{RegionContent, Track};
 use fnoob_core::session::{FollowAction, LaunchMode, SessionClip};
 use fnoob_core::time::Timeline;
@@ -10,6 +10,7 @@ pub struct SessionAudio {
     pub data: Arc<AudioData>,
     pub offset: u64,
     pub gain: f32,
+    pub warp: Option<ClipWarp>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +44,21 @@ pub struct SessionPlay {
     pub held: Option<usize>,
     pub repeat_at: u64,
     pub overrides: bool,
+}
+
+impl SessionPlay {
+    fn retime(&mut self, from: Timeline, to: Timeline) {
+        let moved = |sample: u64| {
+            to.tick_to_sample_f64(from.sample_to_tick_f64(sample as f64))
+                .round() as u64
+        };
+        self.elapsed = moved(self.elapsed);
+        self.played = moved(self.played);
+        self.repeat_at = moved(self.repeat_at);
+        if let Some(queued) = &mut self.queued {
+            queued.at = moved(queued.at);
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -110,6 +126,11 @@ fn clip_plan(
                     data: Arc::clone(data),
                     offset: *offset_frames,
                     gain: 10f32.powf(gain_db / 20.0),
+                    warp: ClipWarp::of(region, data, timeline).map(|warp| ClipWarp {
+                        start_tick: 0.0,
+                        loop_ticks: 0.0,
+                        ..warp
+                    }),
                 }),
             )
         }
@@ -166,8 +187,11 @@ impl Session {
         self.slots.get(self.play.playing?)?.as_ref()
     }
 
-    pub fn take_state(&mut self, old: &Session) {
+    pub fn take_state(&mut self, old: &Session, retime: Option<(Timeline, Timeline)>) {
         let mut play = old.play;
+        if let Some((from, to)) = retime {
+            play.retime(from, to);
+        }
         if play.playing.is_some_and(|s| !self.has(s)) {
             play.playing = None;
         }
@@ -387,7 +411,10 @@ impl Session {
         let Some(audio) = self.clip().and_then(|c| c.audio.as_ref()) else {
             return (0.0, 0.0);
         };
-        let (l, r) = audio.data.frame(audio.offset + self.play.elapsed);
+        let (l, r) = match &audio.warp {
+            Some(warp) => crate::processor::warped_frame(&audio.data, warp, 0, self.play.elapsed),
+            None => audio.data.frame(audio.offset + self.play.elapsed),
+        };
         (l * audio.gain, r * audio.gain)
     }
 
@@ -604,5 +631,83 @@ mod tests {
         assert!((status.progress - 0.5).abs() < 0.01);
         s.stop(50, 100, false);
         assert_eq!(SessionStatus::decode(s.status()).queued, Some(None));
+    }
+
+    fn grid_audio(tempo: f64, mode: fnoob_core::model::WarpMode) -> (Session, Timeline) {
+        use fnoob_core::model::{Project, TrackKind, Warp};
+        let period = 12_000usize;
+        let hits: Vec<f32> = (0..period * 8)
+            .map(|i| if i % period < 600 { 0.8 } else { 0.0 })
+            .collect();
+        let data = AudioData::from_samples(1, hits);
+        let mut project = Project::new("t", 48_000);
+        project.tempo_bpm = 120.0;
+        let track = fnoob_core::edit::add_track(&mut project, TrackKind::Audio);
+        let file = fnoob_core::edit::add_audio_file(&mut project, "a.wav".into(), 1, data.frames);
+        let clip = fnoob_core::session::add_audio_clip(&mut project, track, 0, file).unwrap();
+        assert!(fnoob_core::edit::set_warp(
+            &mut project,
+            clip,
+            Some(Warp { bpm: 120.0, mode })
+        ));
+        project.tempo_bpm = tempo;
+        let mut pool = AudioPool::new();
+        pool.insert(file, Arc::new(data));
+        let timeline = project.timeline(48_000);
+        let track = project.track(track).unwrap();
+        let session = Session::build(track, timeline, &pool, project.time_signature);
+        (session, timeline)
+    }
+
+    #[test]
+    fn warped_grid_clips_follow_the_tempo_and_loop() {
+        use fnoob_core::model::WarpMode;
+        for mode in WarpMode::ALL {
+            for (tempo, length) in [(120.0, 96_000), (60.0, 192_000), (240.0, 48_000)] {
+                let (mut s, _) = grid_audio(tempo, mode);
+                assert_eq!(s.slots[0].as_ref().unwrap().length, length);
+                if mode == WarpMode::Stretch && tempo > 120.0 {
+                    continue;
+                }
+                s.start(Some(0));
+                let step = length as usize / 8;
+                let out: Vec<f32> = (0..length + step as u64)
+                    .map(|_| {
+                        let (left, _) = s.audio_frame();
+                        s.advance();
+                        left
+                    })
+                    .collect();
+                for hit in 0..9 {
+                    let at = hit * step;
+                    let slack = if mode == WarpMode::Stretch { 1100 } else { 0 };
+                    let near = &out[at.saturating_sub(slack)..(at + 60 + slack).min(out.len())];
+                    let peak = near.iter().copied().fold(0.0, f32::max);
+                    assert!(peak > 0.5, "{mode:?} {tempo} hit {hit}: {peak}");
+                    if hit < 8 {
+                        assert!(out[at + step / 2] < 0.05, "{mode:?} {tempo} gap {hit}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tempo_changes_keep_the_musical_position() {
+        use fnoob_core::model::WarpMode;
+        let (mut old, from) = grid_audio(120.0, WarpMode::Stretch);
+        old.start(Some(0));
+        old.play.elapsed = 48_000;
+        old.play.queued = Some(Queued {
+            slot: None,
+            at: 96_000,
+        });
+        let (mut new, to) = grid_audio(60.0, WarpMode::Stretch);
+        new.take_state(&old, Some((from, to)));
+        assert_eq!(new.play.elapsed, 96_000);
+        assert_eq!(new.play.queued.unwrap().at, 192_000);
+        let (mut same, _) = grid_audio(120.0, WarpMode::Stretch);
+        same.take_state(&old, None);
+        assert_eq!(same.play.elapsed, 48_000);
     }
 }
