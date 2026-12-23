@@ -1,5 +1,5 @@
-use super::PluginError;
 use super::com::HostApplication;
+use super::{ClassInfo, PluginError, cid_to_hex};
 use std::ffi::{c_char, c_void};
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
@@ -14,36 +14,14 @@ use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
 const AUDIO_MODULE_CLASS: &str = "Audio Module Class";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ClassInfo {
-    pub cid: [u8; 16],
-    pub name: String,
-    pub category: String,
-    pub sub_categories: String,
-    pub vendor: String,
-}
-
-impl ClassInfo {
-    pub fn is_audio_module(&self) -> bool {
-        self.category == AUDIO_MODULE_CLASS
-    }
-
-    pub fn is_instrument(&self) -> bool {
-        self.sub_categories
-            .split('|')
-            .any(|s| s.eq_ignore_ascii_case("Instrument"))
-    }
-}
-
-pub struct Module {
+pub(super) struct Vst3Module {
     factory: Option<ComPtr<IPluginFactory>>,
     host: ComWrapper<HostApplication>,
     handle: HMODULE,
-    pub path: PathBuf,
 }
 
-unsafe impl Send for Module {}
-unsafe impl Sync for Module {}
+unsafe impl Send for Vst3Module {}
+unsafe impl Sync for Vst3Module {}
 
 fn binary_path(path: &Path) -> PathBuf {
     if path.is_dir() {
@@ -67,8 +45,8 @@ fn cid_bytes(raw: &[c_char; 16]) -> [u8; 16] {
     raw.map(|c| c as u8)
 }
 
-impl Module {
-    pub fn load(path: &Path) -> Result<Arc<Module>, PluginError> {
+impl Vst3Module {
+    pub fn load(path: &Path) -> Result<Arc<Self>, PluginError> {
         let binary = binary_path(path);
         let wide: Vec<u16> = binary
             .as_os_str()
@@ -81,11 +59,10 @@ impl Module {
                 std::io::Error::last_os_error().to_string(),
             ));
         }
-        let mut module = Module {
+        let mut module = Self {
             factory: None,
             host: ComWrapper::new(HostApplication),
             handle,
-            path: path.to_path_buf(),
         };
         unsafe {
             if let Some(init) = GetProcAddress(handle, c"InitDll".as_ptr().cast()) {
@@ -126,22 +103,24 @@ impl Module {
                 if let Some(second) = &second {
                     let mut info: PClassInfo2 = std::mem::zeroed();
                     if second.getClassInfo2(index, &mut info) == kResultOk {
-                        classes.push(ClassInfo {
-                            cid: cid_bytes(&info.cid),
-                            name: text(&info.name),
-                            category: text(&info.category),
-                            sub_categories: text(&info.subCategories),
-                            vendor: text(&info.vendor),
-                        });
+                        if text(&info.category) == AUDIO_MODULE_CLASS {
+                            classes.push(ClassInfo {
+                                class_id: cid_to_hex(&cid_bytes(&info.cid)),
+                                name: text(&info.name),
+                                sub_categories: text(&info.subCategories),
+                                vendor: text(&info.vendor),
+                            });
+                        }
                         continue;
                     }
                 }
                 let mut info: PClassInfo = std::mem::zeroed();
-                if factory.getClassInfo(index, &mut info) == kResultOk {
+                if factory.getClassInfo(index, &mut info) == kResultOk
+                    && text(&info.category) == AUDIO_MODULE_CLASS
+                {
                     classes.push(ClassInfo {
-                        cid: cid_bytes(&info.cid),
+                        class_id: cid_to_hex(&cid_bytes(&info.cid)),
                         name: text(&info.name),
-                        category: text(&info.category),
                         sub_categories: String::new(),
                         vendor: String::new(),
                     });
@@ -168,7 +147,7 @@ impl Module {
     }
 }
 
-impl Drop for Module {
+impl Drop for Vst3Module {
     fn drop(&mut self) {
         self.factory = None;
         unsafe {
@@ -179,13 +158,4 @@ impl Drop for Module {
             FreeLibrary(self.handle);
         }
     }
-}
-
-pub fn scan(path: &Path) -> Result<Vec<ClassInfo>, PluginError> {
-    let module = Module::load(path)?;
-    Ok(module
-        .classes()
-        .into_iter()
-        .filter(ClassInfo::is_audio_module)
-        .collect())
 }

@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+clack-extensions = { version = "0.2.0", features = ["clack-host", "audio-ports", "note-ports", "params", "state", "gui", "latency"] }
+clack-host = "0.2.0"
 rtrb = "0.4.1"
 vst3 = "0.3.0"
 
@@ -16,8 +18,19 @@ features = [
     "Win32_Security",
     "Win32_System_LibraryLoader",
     "Win32_System_StationsAndDesktops",
+    "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+[[example]]
+name = "clap_probe"
+crate-type = ["cdylib"]
+
+[dev-dependencies]
+assert_no_alloc = "1.1.2"
+clack-extensions = { version = "0.2.0", features = ["clack-plugin"] }
+clack-host = { version = "0.2.0", features = ["clack-plugin"] }
+clack-plugin = "0.2.0"
 
 [dev-dependencies.windows-sys]
 version = "0.59.0"

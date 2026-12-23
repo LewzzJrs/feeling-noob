@@ -1,13 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use fnoob_core::catalog::{ScanClass, ScanReport};
-use fnoob_platform::plugin::{cid_to_hex, scan};
+use fnoob_platform::plugin::scan;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) else {
-        eprintln!("usage: fnoob-scan <plugin.vst3>");
+        eprintln!("usage: fnoob-scan <plugin.vst3 or plugin.clap>");
         return ExitCode::from(2);
     };
     fnoob_platform::win::move_thread_to_hidden_desktop();
@@ -18,7 +18,7 @@ fn main() -> ExitCode {
             classes
                 .into_iter()
                 .map(|c| ScanClass {
-                    class_id: cid_to_hex(&c.cid),
+                    class_id: c.class_id.clone(),
                     instrument: c.is_instrument(),
                     name: c.name,
                     vendor: c.vendor,

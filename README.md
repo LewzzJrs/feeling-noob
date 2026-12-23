@@ -2,7 +2,7 @@
 
 A digital audio workstation for Windows, written in Rust.
 
-> **Status: pre-alpha.** The app has a timeline with audio and instrument tracks, regions you can move, resize, split, repeat, copy, and delete, a transport with loop, metronome, count-in, tempo changes and ramps, and time signature changes, a built-in synth, a piano roll with quantize, MIDI keyboard input and MIDI recording, audio recording with punch in/out, loop recording into take lanes with comping, MIDI capture, audio import (WAV, MP3, FLAC, OGG, AIFF, M4A, resampled to the project rate) with waveforms and input monitoring, a mixer with volume, pan, sends to up to 8 return tracks, monitor and output choices, Main, and meters, built-in effects (EQ, compressor, delay, reverb, limiter, utility), a sampler and a drum sampler, VST3 effects and instruments with their editors, volume and pan automation, region fades and gain, markers, computer-keyboard note input, a clip-launch grid with scenes and follow actions, a device chain view, a browser with categories, track headers with built-in mixer controls, a detail area for clips and devices, an info line for the control under the mouse, undo/redo, keyboard shortcuts, project save/load with backups, autosave and recovery, and bounce to WAV.
+> **Status: pre-alpha.** The app has a timeline with audio and instrument tracks, regions you can move, resize, split, repeat, copy, and delete, a transport with loop, metronome, count-in, tempo changes and ramps, and time signature changes, a built-in synth, a piano roll with quantize, MIDI keyboard input and MIDI recording, audio recording with punch in/out, loop recording into take lanes with comping, MIDI capture, audio import (WAV, MP3, FLAC, OGG, AIFF, M4A, resampled to the project rate) with waveforms and input monitoring, a mixer with volume, pan, sends to up to 8 return tracks, monitor and output choices, Main, and meters, built-in effects (EQ, compressor, delay, reverb, limiter, utility), a sampler and a drum sampler, VST3 and CLAP effects and instruments with their editors, volume and pan automation, region fades and gain, markers, computer-keyboard note input, a clip-launch grid with scenes and follow actions, a device chain view, a browser with categories, track headers with built-in mixer controls, a detail area for clips and devices, an info line for the control under the mouse, undo/redo, keyboard shortcuts, project save/load with backups, autosave and recovery, and bounce to WAV.
 
 ## Goals
 
@@ -12,7 +12,7 @@ The first usable version aims to cover the basics of recording and arranging:
 - Transport with loop, metronome, count-in, tempo, and time signature
 - Piano roll with note editing, velocity, and quantize
 - Mixer with volume, pan, mute, solo, inserts, and a send bus
-- VST3 instruments and effects
+- VST3 and CLAP instruments and effects
 - MIDI and audio recording
 - Project save/load with backups and autosave
 - Export to WAV
@@ -84,7 +84,7 @@ cargo test --workspace -- --ignored --nocapture
 |---|---|
 | `crates/fnoob-core` | Project model, editing, undo, project files, keymap, settings, time math. No audio or UI code. |
 | `crates/fnoob-engine` | Audio engine: render plan, transport, loop, count-in, metronome, Basic Synth, MIDI input, audio clips, audio input and recording to WAV, audio devices. |
-| `crates/fnoob-platform` | VST3 hosting: loading plugin files, processing, state, editor windows. The only crate with `unsafe` code. |
+| `crates/fnoob-platform` | VST3 and CLAP hosting: loading plugin files, processing, state, editor windows. The only crate with `unsafe` code. |
 | `crates/fnoob-scan` | `fnoob-scan.exe`: reads one plugin file in its own process, so a broken plugin cannot crash the app. |
 | `crates/fnoob-app` | The desktop app (egui). |
 

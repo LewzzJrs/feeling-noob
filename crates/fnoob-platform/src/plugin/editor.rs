@@ -1,4 +1,5 @@
 use super::PluginError;
+use super::clap::ClapView;
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use vst3::Steinberg::Vst::{IEditController, IEditControllerTrait};
@@ -12,9 +13,9 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow,
     GWLP_USERDATA, GetWindowLongPtrW, IDC_ARROW, LoadCursorW, RegisterClassW, SW_HIDE,
-    SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SetForegroundWindow,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_CLOSE, WNDCLASSW, WS_CAPTION, WS_MINIMIZEBOX,
-    WS_OVERLAPPED, WS_SYSMENU,
+    SW_SHOWNORMAL, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_CLOSE, WNDCLASSW,
+    WS_CAPTION, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU,
 };
 
 const STYLE: u32 = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -104,31 +105,14 @@ impl IPlugFrameTrait for PlugFrame {
     }
 }
 
-pub struct Editor {
-    view: ComPtr<IPlugView>,
-    _frame: ComWrapper<PlugFrame>,
+pub(super) struct HostWindow {
     hwnd: HWND,
     closed: Box<AtomicBool>,
 }
 
-impl Editor {
-    pub(super) fn open(
-        controller: &ComPtr<IEditController>,
-        title: &str,
-    ) -> Result<Editor, PluginError> {
-        let view = unsafe { ComPtr::from_raw(controller.createView(c"editor".as_ptr())) }
-            .ok_or(PluginError::Editor("the plugin has no editor"))?;
-        if unsafe { view.isPlatformTypeSupported(kPlatformTypeHWND) } != kResultOk {
-            return Err(PluginError::Editor("Windows editors are not supported"));
-        }
-        let mut rect = ViewRect {
-            left: 0,
-            top: 0,
-            right: 400,
-            bottom: 300,
-        };
-        unsafe { view.getSize(&mut rect) };
-        let (width, height) = outer_size(rect.right - rect.left, rect.bottom - rect.top);
+impl HostWindow {
+    pub fn open(title: &str, width: i32, height: i32) -> Result<Self, PluginError> {
+        let (width, height) = outer_size(width, height);
         register_class();
         let class = class_name();
         let caption = wide(title);
@@ -155,30 +139,26 @@ impl Editor {
         unsafe {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, &*closed as *const AtomicBool as isize);
         }
-        let frame = ComWrapper::new(PlugFrame {
-            hwnd: AtomicIsize::new(hwnd as isize),
-        });
-        unsafe {
-            if let Some(frame) = frame.as_com_ref::<IPlugFrame>() {
-                view.setFrame(frame.as_ptr());
-            }
-            if view.attached(hwnd, kPlatformTypeHWND) != kResultOk {
-                view.setFrame(std::ptr::null_mut());
-                DestroyWindow(hwnd);
-                return Err(PluginError::Editor("the editor could not open"));
-            }
-            ShowWindow(hwnd, SW_SHOWNORMAL);
-        }
-        Ok(Editor {
-            view,
-            _frame: frame,
-            hwnd,
-            closed,
-        })
+        Ok(Self { hwnd, closed })
     }
 
-    pub fn is_closed(&self) -> bool {
-        self.closed.load(Ordering::Acquire)
+    pub fn handle(&self) -> HWND {
+        self.hwnd
+    }
+
+    pub fn resize_handle(hwnd: HWND, width: i32, height: i32) {
+        let (width, height) = outer_size(width, height);
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                std::ptr::null_mut(),
+                0,
+                0,
+                width,
+                height,
+                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+            );
+        }
     }
 
     pub fn focus(&self) {
@@ -189,13 +169,98 @@ impl Editor {
     }
 }
 
-impl Drop for Editor {
+impl Drop for HostWindow {
+    fn drop(&mut self) {
+        unsafe {
+            SetWindowLongPtrW(self.hwnd, GWLP_USERDATA, 0);
+            DestroyWindow(self.hwnd);
+        }
+    }
+}
+
+struct Vst3View {
+    view: ComPtr<IPlugView>,
+    _frame: ComWrapper<PlugFrame>,
+}
+
+impl Drop for Vst3View {
     fn drop(&mut self) {
         unsafe {
             self.view.removed();
             self.view.setFrame(std::ptr::null_mut());
-            SetWindowLongPtrW(self.hwnd, GWLP_USERDATA, 0);
-            DestroyWindow(self.hwnd);
+        }
+    }
+}
+
+enum View {
+    Vst3(#[allow(dead_code)] Vst3View),
+    Clap(ClapView),
+}
+
+pub struct Editor {
+    view: View,
+    window: Option<HostWindow>,
+}
+
+impl Editor {
+    pub(super) fn from_clap((view, window): (ClapView, Option<HostWindow>)) -> Self {
+        Self {
+            view: View::Clap(view),
+            window,
+        }
+    }
+
+    pub(super) fn open(
+        controller: &ComPtr<IEditController>,
+        title: &str,
+    ) -> Result<Editor, PluginError> {
+        let view = unsafe { ComPtr::from_raw(controller.createView(c"editor".as_ptr())) }
+            .ok_or(PluginError::Editor("the plugin has no editor"))?;
+        if unsafe { view.isPlatformTypeSupported(kPlatformTypeHWND) } != kResultOk {
+            return Err(PluginError::Editor("Windows editors are not supported"));
+        }
+        let mut rect = ViewRect {
+            left: 0,
+            top: 0,
+            right: 400,
+            bottom: 300,
+        };
+        unsafe { view.getSize(&mut rect) };
+        let window = HostWindow::open(title, rect.right - rect.left, rect.bottom - rect.top)?;
+        let frame = ComWrapper::new(PlugFrame {
+            hwnd: AtomicIsize::new(window.handle() as isize),
+        });
+        unsafe {
+            if let Some(frame) = frame.as_com_ref::<IPlugFrame>() {
+                view.setFrame(frame.as_ptr());
+            }
+            if view.attached(window.handle(), kPlatformTypeHWND) != kResultOk {
+                view.setFrame(std::ptr::null_mut());
+                return Err(PluginError::Editor("the editor could not open"));
+            }
+            ShowWindow(window.handle(), SW_SHOWNORMAL);
+        }
+        Ok(Editor {
+            view: View::Vst3(Vst3View {
+                view,
+                _frame: frame,
+            }),
+            window: Some(window),
+        })
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.window
+            .as_ref()
+            .is_some_and(|w| w.closed.load(Ordering::Acquire))
+            || matches!(&self.view, View::Clap(view) if view.is_closed())
+    }
+
+    pub fn focus(&self) {
+        match (&self.window, &self.view) {
+            (Some(window), _) => window.focus(),
+            (None, View::Clap(view)) => view.show(),
+            (None, View::Vst3(_)) => {}
         }
     }
 }

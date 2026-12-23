@@ -4,6 +4,22 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const STANDARD_VST3_FOLDER: &str = r"C:\Program Files\Common Files\VST3";
+pub const STANDARD_CLAP_FOLDER: &str = r"C:\Program Files\Common Files\CLAP";
+const PLUGIN_EXTENSIONS: [&str; 2] = ["vst3", "clap"];
+
+pub fn standard_plugin_folders() -> Vec<PathBuf> {
+    let mut folders = vec![
+        PathBuf::from(STANDARD_VST3_FOLDER),
+        PathBuf::from(STANDARD_CLAP_FOLDER),
+    ];
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        folders.push(PathBuf::from(local).join(r"Programs\Common\CLAP"));
+    }
+    if let Some(extra) = std::env::var_os("CLAP_PATH") {
+        folders.extend(std::env::split_paths(&extra).filter(|p| !p.as_os_str().is_empty()));
+    }
+    folders
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScanClass {
@@ -24,6 +40,22 @@ pub struct ScanReport {
 pub struct CatalogEntry {
     pub path: String,
     pub class: ScanClass,
+}
+
+impl CatalogEntry {
+    pub fn is_clap(&self) -> bool {
+        self.class
+            .class_id
+            .starts_with(crate::model::CLAP_CLASS_PREFIX)
+    }
+
+    pub fn detail(&self) -> String {
+        match (self.is_clap(), self.class.vendor.as_str()) {
+            (true, "") => "CLAP".to_owned(),
+            (true, vendor) => format!("{vendor}, CLAP"),
+            (false, vendor) => vendor.to_owned(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,7 +129,7 @@ pub fn default_catalog_path() -> Option<PathBuf> {
     crate::settings::default_settings_path().map(|p| p.with_file_name("plugins.json"))
 }
 
-pub fn find_vst3(folders: &[PathBuf]) -> Vec<PathBuf> {
+pub fn find_plugins(folders: &[PathBuf]) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut stack: Vec<PathBuf> = folders.to_vec();
     while let Some(dir) = stack.pop() {
@@ -106,10 +138,12 @@ pub fn find_vst3(folders: &[PathBuf]) -> Vec<PathBuf> {
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            let is_vst3 = path
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("vst3"));
-            if is_vst3 {
+            let is_plugin = path.extension().is_some_and(|e| {
+                PLUGIN_EXTENSIONS
+                    .iter()
+                    .any(|known| e.eq_ignore_ascii_case(known))
+            });
+            if is_plugin {
                 found.push(path);
             } else if path.is_dir() {
                 stack.push(path);
@@ -117,6 +151,7 @@ pub fn find_vst3(folders: &[PathBuf]) -> Vec<PathBuf> {
         }
     }
     found.sort();
+    found.dedup();
     found
 }
 
@@ -159,6 +194,19 @@ mod tests {
     }
 
     #[test]
+    fn clap_entries_say_so() {
+        let mut entry = CatalogEntry {
+            path: "a.clap".into(),
+            class: class("clap:org.test.gain", "Gain"),
+        };
+        assert_eq!(entry.detail(), "V, CLAP");
+        entry.class.vendor.clear();
+        assert_eq!(entry.detail(), "CLAP");
+        entry.class.class_id = "AA".into();
+        assert_eq!(entry.detail(), "");
+    }
+
+    #[test]
     fn finds_bundles_and_files_without_entering_bundles() {
         let root = std::env::temp_dir().join(format!("fnoob-catalog-{}", std::process::id()));
         let bundle = root.join("Vendor").join("Verb.vst3");
@@ -169,9 +217,13 @@ mod tests {
         )
         .unwrap();
         std::fs::write(root.join("Delay.vst3"), b"").unwrap();
+        std::fs::write(root.join("Synth.clap"), b"").unwrap();
         std::fs::write(root.join("readme.txt"), b"").unwrap();
-        let found = find_vst3(std::slice::from_ref(&root));
-        assert_eq!(found, [root.join("Delay.vst3"), bundle]);
+        let found = find_plugins(std::slice::from_ref(&root));
+        assert_eq!(
+            found,
+            [root.join("Delay.vst3"), root.join("Synth.clap"), bundle]
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 }

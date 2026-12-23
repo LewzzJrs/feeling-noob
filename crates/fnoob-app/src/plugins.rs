@@ -3,7 +3,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use eframe::egui;
 use fnoob_core::catalog::{
-    Catalog, CatalogEntry, STANDARD_VST3_FOLDER, ScanReport, default_catalog_path, find_vst3,
+    Catalog, CatalogEntry, ScanReport, default_catalog_path, find_plugins, standard_plugin_folders,
 };
 use fnoob_core::effects::BuiltinEffect;
 use fnoob_core::model::{
@@ -12,7 +12,7 @@ use fnoob_core::model::{
 use fnoob_engine::Command as EngineCommand;
 use fnoob_engine::effects::BuiltinProcessor;
 use fnoob_engine::plan::{MAX_BLOCK, MAX_PLUGINS, PluginMap};
-use fnoob_platform::plugin::{ClassInfo, Editor, Module, Plugin, cid_from_hex, instantiate};
+use fnoob_platform::plugin::{ClassInfo, Editor, Module, Plugin, instantiate};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::os::windows::process::CommandExt;
@@ -59,7 +59,7 @@ impl InstrumentChoice {
             Self::FmSynth => "Two-operator FM synthesizer".to_owned(),
             Self::Sampler => "Plays one sample across the keyboard".to_owned(),
             Self::DrumSampler => "16 one-shot pads".to_owned(),
-            Self::Vst3(entry) => entry.class.vendor.clone(),
+            Self::Vst3(entry) => entry.detail(),
         }
     }
 }
@@ -230,7 +230,7 @@ fn serde_json_report(line: &str) -> Result<ScanReport, String> {
 }
 
 fn start_scan(folders: Vec<PathBuf>, scanner: PathBuf) -> ScanJob {
-    let files = find_vst3(&folders);
+    let files = find_plugins(&folders);
     let total = files.len();
     let queue = Arc::new(Mutex::new(files));
     let (sender, reports) = channel();
@@ -266,9 +266,9 @@ fn decode(text: &str) -> Option<Vec<u8>> {
 
 impl App {
     fn plugin_folders(&self) -> Vec<PathBuf> {
-        std::iter::once(STANDARD_VST3_FOLDER.to_owned())
-            .chain(self.settings.plugin_folders.iter().cloned())
-            .map(PathBuf::from)
+        standard_plugin_folders()
+            .into_iter()
+            .chain(self.settings.plugin_folders.iter().map(PathBuf::from))
             .collect()
     }
 
@@ -319,6 +319,7 @@ impl App {
                 if editor.as_ref().is_some_and(Editor::is_closed) {
                     *editor = None;
                 }
+                plugin.idle();
                 edited |= plugin.take_edited();
             }
         }
@@ -346,7 +347,6 @@ impl App {
                 })
             })
             .ok_or_else(|| format!("{} is not installed", slot.name))?;
-        let cid = cid_from_hex(&slot.class_id).ok_or("invalid class id")?;
         let module = match self.plugins.modules.get(&entry.path) {
             Some(module) => Arc::clone(module),
             None => {
@@ -358,9 +358,8 @@ impl App {
             }
         };
         let info = ClassInfo {
-            cid,
+            class_id: slot.class_id.clone(),
             name: entry.class.name.clone(),
-            category: "Audio Module Class".into(),
             sub_categories: String::new(),
             vendor: entry.class.vendor.clone(),
         };
@@ -675,7 +674,9 @@ impl App {
             .default_size([560.0, 480.0])
             .show(ctx, |ui| {
                 ui.label("Folders");
-                ui.label(STANDARD_VST3_FOLDER);
+                for folder in standard_plugin_folders() {
+                    ui.label(folder.display().to_string());
+                }
                 for (index, folder) in self.settings.plugin_folders.iter().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(folder);
@@ -705,6 +706,7 @@ impl App {
                             } else {
                                 "Effect"
                             });
+                            ui.label(if entry.is_clap() { "CLAP" } else { "VST3" });
                             ui.label("OK");
                             ui.end_row();
                         }
@@ -713,6 +715,7 @@ impl App {
                                 .file_stem()
                                 .map_or_else(String::new, |s| s.to_string_lossy().into_owned());
                             ui.label(name);
+                            ui.label("");
                             ui.label("");
                             ui.label("");
                             ui.colored_label(ui.visuals().warn_fg_color, "Failed")

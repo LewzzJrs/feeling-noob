@@ -642,7 +642,7 @@ impl App {
             }
             Category::Plugins => {
                 for entry in &self.plugins.catalog.plugins {
-                    let detail = entry.class.vendor.clone();
+                    let detail = entry.detail();
                     let item = if entry.class.instrument {
                         BrowserItem::Instrument(InstrumentChoice::Vst3(entry.clone()))
                     } else {

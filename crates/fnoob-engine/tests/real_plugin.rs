@@ -4,7 +4,7 @@ use fnoob_core::model::{PluginSlot, Project, TrackKind};
 use fnoob_engine::audio_data::{AudioData, AudioPool};
 use fnoob_engine::plan::{MAX_BLOCK, PluginMap};
 use fnoob_engine::{Command, RenderPlan, create};
-use fnoob_platform::plugin::{Module, cid_to_hex, instantiate, scan};
+use fnoob_platform::plugin::{Module, instantiate, scan};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -32,7 +32,7 @@ fn insert_plugin_adds_a_reverb_tail() {
         .inserts
         .push(PluginSlot {
             id: slot_id,
-            class_id: cid_to_hex(&info.cid),
+            class_id: info.class_id.clone(),
             name: info.name.clone(),
             path_hint: EFFECT.into(),
             bypass: false,

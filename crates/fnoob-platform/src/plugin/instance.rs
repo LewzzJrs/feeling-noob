@@ -1,7 +1,7 @@
-use super::PluginError;
 use super::com::{ComponentHandler, EventList, MemoryStream, ParamChange, ParameterChanges};
 use super::editor::Editor;
-use super::module::{ClassInfo, Module};
+use super::module::Vst3Module;
+use super::{ClassInfo, ParameterInfo, PluginError, Transport, cid_from_hex};
 use rtrb::{Consumer, RingBuffer};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -31,7 +31,7 @@ struct Shared {
     separate_controller: bool,
     component: ComPtr<IComponent>,
     handler: ComWrapper<ComponentHandler>,
-    module: Arc<Module>,
+    module: Arc<Vst3Module>,
 }
 
 unsafe impl Send for Shared {}
@@ -57,9 +57,8 @@ impl Drop for Shared {
     }
 }
 
-pub struct Plugin {
+pub(super) struct Vst3Plugin {
     shared: Arc<Shared>,
-    pub info: ClassInfo,
     pub latency: u32,
 }
 
@@ -86,17 +85,7 @@ impl BusBuffers {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Transport {
-    pub playing: bool,
-    pub position: u64,
-    pub tempo: f64,
-    pub numerator: i32,
-    pub denominator: i32,
-    pub quarter_notes: f64,
-}
-
-pub struct PluginProcessor {
+pub struct Vst3Processor {
     processor: ComPtr<IAudioProcessor>,
     events: ComWrapper<EventList>,
     params: ComWrapper<ParameterChanges>,
@@ -111,9 +100,9 @@ pub struct PluginProcessor {
     shared: Arc<Shared>,
 }
 
-unsafe impl Send for PluginProcessor {}
+unsafe impl Send for Vst3Processor {}
 
-impl Drop for PluginProcessor {
+impl Drop for Vst3Processor {
     fn drop(&mut self) {
         unsafe { self.processor.setProcessing(0) };
         let _ = &self.shared;
@@ -173,16 +162,17 @@ fn apply_state(
     Ok(())
 }
 
-pub fn instantiate(
-    module: &Arc<Module>,
+pub(super) fn instantiate(
+    module: &Arc<Vst3Module>,
     info: &ClassInfo,
     sample_rate: f64,
     max_block: usize,
     state: Option<(&[u8], Option<&[u8]>)>,
-) -> Result<(Plugin, Box<PluginProcessor>), PluginError> {
+) -> Result<(Vst3Plugin, Vst3Processor), PluginError> {
+    let cid = cid_from_hex(&info.class_id).ok_or(PluginError::Create("component"))?;
     let host = module.host_context();
     let component: ComPtr<IComponent> = module
-        .create(&info.cid)
+        .create(&cid)
         .ok_or(PluginError::Create("component"))?;
     if unsafe { component.initialize(host) } != kResultOk {
         return Err(PluginError::Setup("to start"));
@@ -294,12 +284,11 @@ pub fn instantiate(
         .collect();
     let input_headers = inputs.iter_mut().map(BusBuffers::header).collect();
     let output_headers = outputs.iter_mut().map(BusBuffers::header).collect();
-    let plugin = Plugin {
+    let plugin = Vst3Plugin {
         shared: Arc::clone(&shared),
-        info: info.clone(),
         latency,
     };
-    let processor = Box::new(PluginProcessor {
+    let processor = Vst3Processor {
         processor,
         events: ComWrapper::new(EventList::new()),
         params: ComWrapper::new(ParameterChanges::new()),
@@ -312,18 +301,11 @@ pub fn instantiate(
         sample_rate,
         max_block,
         shared,
-    });
+    };
     Ok((plugin, processor))
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct ParameterInfo {
-    pub id: u32,
-    pub name: String,
-    pub default: f64,
-}
-
-impl Plugin {
+impl Vst3Plugin {
     pub fn parameters(&self) -> Vec<ParameterInfo> {
         use vst3::Steinberg::Vst::ParameterInfo_::ParameterFlags_::{kCanAutomate, kIsHidden};
         let Some(controller) = &self.shared.controller else {
@@ -358,12 +340,6 @@ impl Plugin {
         Some(unsafe { controller.getParamNormalized(id) })
     }
 
-    pub fn show_value(&self, id: u32, value: f64) {
-        if let Some(controller) = &self.shared.controller {
-            unsafe { controller.setParamNormalized(id, value.clamp(0.0, 1.0)) };
-        }
-    }
-
     pub fn state(&self) -> Result<(Vec<u8>, Option<Vec<u8>>), PluginError> {
         let stream = ComWrapper::new(MemoryStream::default());
         if unsafe { self.shared.component.getState(stream_pointer(&stream)) } != kResultOk {
@@ -391,7 +367,7 @@ impl Plugin {
     }
 }
 
-impl PluginProcessor {
+impl Vst3Processor {
     pub fn max_block(&self) -> usize {
         self.max_block
     }

@@ -12,6 +12,7 @@ impl App {
         let mut apply = false;
         egui::Window::new("Quantize Settings")
             .open(&mut open)
+            .default_pos([520.0, 220.0])
             .resizable(false)
             .collapsible(false)
             .show(ctx, |ui| {

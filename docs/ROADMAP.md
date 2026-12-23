@@ -87,6 +87,8 @@ Done in Phase 32: audio clip warping in the clip view: a clip follows the song t
 
 Done in Phase 33: filled waveforms with peak and RMS layers and stereo lanes, stereo level meters with peak hold and a clip lamp, quantize amount, swing and note ends, key-aware transpose and Fit to Key, fade curve shapes and crossfade length, box selection and a chance lane in the piano roll, euclidean, chop and flam tools, VST3 parameter automation, warp markers, tempo detection and a Beats warp mode.
 
+Done in Phase 34: CLAP plugin hosting next to VST3, with scanning, audio, notes, parameters and their automation, saved state and editor windows.
+
 Not started, in rough priority order:
 
 - Warping of Clip Grid clips
@@ -100,7 +102,6 @@ Not started, in rough priority order:
 
 ## 4. Plugins and formats
 
-- CLAP hosting via `clack-host`
 - DAWproject import/export
 
 ## 5. Platform and release

@@ -399,6 +399,7 @@ pub struct PluginSlot {
 }
 
 pub const BUILTIN_CLASS: &str = "builtin";
+pub const CLAP_CLASS_PREFIX: &str = "clap:";
 
 impl PluginSlot {
     pub fn builtin(id: Id, effect: crate::effects::BuiltinEffect) -> Self {
@@ -415,6 +416,10 @@ impl PluginSlot {
         }
     }
 
+    pub fn is_clap(&self) -> bool {
+        self.class_id.starts_with(CLAP_CLASS_PREFIX)
+    }
+
     pub fn takes_sidechain(&self) -> bool {
         matches!(
             self.builtin,
@@ -429,7 +434,11 @@ impl PluginSlot {
         match &self.builtin {
             Some(effect) => self.class_id == BUILTIN_CLASS && effect.is_valid(),
             None => {
-                self.class_id.len() == 32 && self.class_id.chars().all(|c| c.is_ascii_hexdigit())
+                self.class_id
+                    .strip_prefix(CLAP_CLASS_PREFIX)
+                    .is_some_and(|id| !id.is_empty())
+                    || self.class_id.len() == 32
+                        && self.class_id.chars().all(|c| c.is_ascii_hexdigit())
             }
         }
     }
@@ -1449,5 +1458,20 @@ mod tests {
         let project: Project = serde_json::from_value(value).unwrap();
         assert!(project.returns.is_empty());
         assert_eq!(project.master, Master::default());
+    }
+
+    #[test]
+    fn plugin_slots_accept_vst3_and_clap_ids() {
+        let mut slot = PluginSlot::builtin(1, crate::effects::BuiltinEffect::all()[0]);
+        slot.builtin = None;
+        for (id, valid, clap) in [
+            ("0123456789ABCDEF0123456789ABCDEF", true, false),
+            ("clap:org.example.synth", true, true),
+            ("clap:", false, true),
+            ("org.example.synth", false, false),
+        ] {
+            slot.class_id = id.into();
+            assert_eq!((slot.is_valid(), slot.is_clap()), (valid, clap), "{id}");
+        }
     }
 }

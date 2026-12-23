@@ -723,7 +723,12 @@ impl App {
     }
 
     fn plugin_body(&mut self, ui: &mut Ui, slot: &PluginSlot) {
-        ui.label(RichText::new("VST3 plugin").small().weak());
+        let format = if slot.is_clap() {
+            "CLAP plugin"
+        } else {
+            "VST3 plugin"
+        };
+        ui.label(RichText::new(format).small().weak());
         if let Some(problem) = self.plugins.problem(slot.id) {
             ui.colored_label(ui.visuals().warn_fg_color, problem);
         }

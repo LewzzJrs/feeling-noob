@@ -47,7 +47,7 @@ Every feature has a "done when" criterion that can be checked by hand.
 - Done when: fader, pan, mute, solo, and send sound right and meters move.
 
 ### F5. VST3 plugins
-- Scan the standard VST3 folder (`C:\Program Files\Common Files\VST3`) plus extra folders from Settings.
+- Scan the standard VST3 and CLAP folders (`C:\Program Files\Common Files\VST3`, `C:\Program Files\Common Files\CLAP`, `%LOCALAPPDATA%\Programs\Common\CLAP`, and `CLAP_PATH`) plus extra folders from Settings.
 - Scanning runs in a **separate process** so a broken plugin cannot crash the app.
 - Plugin Manager: plugin list, OK/failed status, Rescan button.
 - VST3 instruments on Instrument tracks, VST3 effects in insert slots.

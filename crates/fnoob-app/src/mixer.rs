@@ -806,10 +806,10 @@ impl App {
             .max_height(360.0)
             .show(ui, |ui| {
                 for entry in entries {
-                    let text = if entry.class.vendor.is_empty() {
+                    let text = if entry.detail().is_empty() {
                         entry.class.name.clone()
                     } else {
-                        format!("{}  ({})", entry.class.name, entry.class.vendor)
+                        format!("{}  ({})", entry.class.name, entry.detail())
                     };
                     if ui.button(text).clicked() {
                         chosen = Some(entry.clone());
