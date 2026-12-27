@@ -23,6 +23,8 @@ pub fn add_track(project: &mut Project, kind: TrackKind) -> Id {
         output: Default::default(),
         audio_input: (kind == TrackKind::Audio).then(AudioInput::default),
         input_from: None,
+        crossfade: None,
+        cue: false,
         instrument: (kind == TrackKind::Instrument).then(Instrument::default),
         strip: ChannelStrip::default(),
         automation: Default::default(),

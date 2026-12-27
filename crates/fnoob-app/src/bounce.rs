@@ -202,6 +202,7 @@ impl App {
                 other.solo = false;
                 other.group = None;
                 other.output = fnoob_core::model::Output::Main;
+                other.crossfade = None;
                 other.strip.volume_db = 0.0;
                 other.strip.pan = 0.0;
                 for send in &mut other.strip.sends {

@@ -332,6 +332,8 @@ pub struct Processor {
     midi: Option<Consumer<MidiEvent>>,
     input: Option<Consumer<f32>>,
     plugins: Vec<Option<EngineSlot>>,
+    cue_left: Vec<f32>,
+    cue_right: Vec<f32>,
     main_left: Vec<f32>,
     main_right: Vec<f32>,
     return_left: Vec<Vec<f32>>,
@@ -391,6 +393,8 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         midi: None,
         input: None,
         plugins: (0..MAX_PLUGINS).map(|_| None).collect(),
+        cue_left: vec![0.0; MAX_BLOCK],
+        cue_right: vec![0.0; MAX_BLOCK],
         main_left: vec![0.0; MAX_BLOCK],
         main_right: vec![0.0; MAX_BLOCK],
         return_left: (0..MAX_RETURNS).map(|_| vec![0.0; MAX_BLOCK]).collect(),
@@ -1212,6 +1216,8 @@ impl Processor {
         }
         self.clock += frames as u64;
         let transport = self.transport(started_playing, start);
+        self.cue_left[..frames].fill(0.0);
+        self.cue_right[..frames].fill(0.0);
         self.main_left[..frames].fill(0.0);
         self.main_right[..frames].fill(0.0);
         for (left, right) in self
@@ -1387,8 +1393,11 @@ impl Processor {
             let gain = self.outputs.cue_gain;
             write_outputs(
                 frame,
-                (left + click, right + click),
-                (pl * gain, pr * gain),
+                (left, right),
+                (
+                    (pl + self.cue_left[f]) * gain + click,
+                    (pr + self.cue_right[f]) * gain + click,
+                ),
                 self.outputs,
             );
         }
@@ -1528,6 +1537,10 @@ fn run_inserts(
 impl Processor {
     fn mix_frame(&mut self, strip: &StripPlan, left: f32, right: f32, f: usize) {
         let post = (left * strip.left, right * strip.right);
+        if strip.cue {
+            self.cue_left[f] += left * std::f32::consts::FRAC_1_SQRT_2;
+            self.cue_right[f] += right * std::f32::consts::FRAC_1_SQRT_2;
+        }
         if let Some(target) = strip.route {
             if let Some(track) = self.plan.audio_tracks.get_mut(target)
                 && track.audible
@@ -2711,6 +2724,86 @@ mod tests {
         let got: Vec<f32> = std::iter::from_fn(|| recorded.pop().ok()).collect();
         assert_eq!(got.len(), 1600);
         assert_eq!(got[1599], 1599.0);
+    }
+
+    #[test]
+    fn the_crossfader_blends_side_a_and_side_b() {
+        use fnoob_core::model::CrossfadeSide;
+        let data = AudioData::from_samples(2, vec![0.5; 8000]);
+        let (mut project, track, pool) = audio_project(&data, 0);
+        let play = |project: &Project| {
+            let (mut p, mut h) = create(SR, 2, audio_plan(project, &pool));
+            h.send(Command::Play).unwrap();
+            let mut out = vec![0.0; 2 * 600];
+            p.process(&mut out);
+            out[1000]
+        };
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        let full = 0.5 * c;
+        for (side, position, want) in [
+            (None, 1.0, full),
+            (Some(CrossfadeSide::A), -1.0, full),
+            (Some(CrossfadeSide::A), 0.0, full * c),
+            (Some(CrossfadeSide::A), 1.0, 0.0),
+            (Some(CrossfadeSide::B), -1.0, 0.0),
+            (Some(CrossfadeSide::B), 0.0, full * c),
+            (Some(CrossfadeSide::B), 1.0, full),
+        ] {
+            project.master.crossfader = position;
+            project.track_mut(track).unwrap().crossfade = side;
+            project.track_mut(track).unwrap().automation = Default::default();
+            assert_close(&[play(&project)], &[want]);
+            fnoob_core::edit::add_automation_point(
+                &mut project,
+                track,
+                fnoob_core::model::AutomationParam::Volume,
+                0,
+                0.0,
+            );
+            assert_close(&[play(&project)], &[want]);
+        }
+    }
+
+    #[test]
+    fn a_cued_track_goes_to_the_cue_pair_before_its_fader() {
+        let data = AudioData::from_samples(2, vec![0.5; 8000]);
+        let (mut project, track, pool) = audio_project(&data, 0);
+        let play = |project: &Project| {
+            let (mut p, mut h) = create(SR, 4, audio_plan(project, &pool));
+            h.send(Command::SetOutputs(Outputs {
+                main: 0,
+                cue: 1,
+                cue_gain: 0.5,
+            }))
+            .unwrap();
+            h.send(Command::Play).unwrap();
+            let mut out = vec![0.0; 4 * 600];
+            p.process(&mut out);
+            out[2000..2004].to_vec()
+        };
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        assert_close(&play(&project), &[0.5 * c, 0.5 * c, 0.0, 0.0]);
+        let t = project.track_mut(track).unwrap();
+        t.cue = true;
+        t.strip.volume_db = SILENT_DB;
+        assert_close(&play(&project)[2..], &[0.25 * c, 0.25 * c]);
+        assert!(play(&project)[0].abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_click_plays_on_the_cue_pair() {
+        let (mut p, mut h) = create(SR, 4, plan(&metronome_only()));
+        h.send(Command::SetOutputs(Outputs {
+            main: 0,
+            cue: 1,
+            cue_gain: 0.0,
+        }))
+        .unwrap();
+        h.send(Command::Play).unwrap();
+        let mut out = vec![0.0; 4 * 600];
+        p.process(&mut out);
+        assert!(out.chunks(4).all(|f| f[0] == 0.0 && f[1] == 0.0));
+        assert!(out.chunks(4).any(|f| f[2] != 0.0));
     }
 
     fn inputs_only(samples: Producer<f32>, inputs: usize) -> RecordSink {

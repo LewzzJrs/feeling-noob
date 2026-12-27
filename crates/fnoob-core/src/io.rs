@@ -207,7 +207,9 @@ pub fn validate(project: &Project) -> Result<(), String> {
     if !project.scale.is_valid() {
         return Err("the scale root must be 0 to 11".into());
     }
-    if !fader.contains(&project.master.volume_db) {
+    if !fader.contains(&project.master.volume_db)
+        || !(-1.0..=1.0).contains(&project.master.crossfader)
+    {
         return Err("main settings are invalid".into());
     }
     if project.returns.len() > crate::model::MAX_RETURNS {
@@ -641,6 +643,7 @@ mod tests {
                 p.returns[0].volume_db = -200.0;
             },
             |p| p.master.volume_db = 7.0,
+            |p| p.master.crossfader = 1.5,
             |p| p.tracks[0].regions[0].fade_in_tick = 1_000_000,
             |p| {
                 p.tracks[0].automation.volume = vec![

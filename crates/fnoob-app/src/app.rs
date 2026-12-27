@@ -163,6 +163,7 @@ pub struct App {
     pub(crate) returns_visible: bool,
     pub(crate) io_open: bool,
     pub(crate) sends_open: bool,
+    pub(crate) crossfader_open: bool,
     pub(crate) insert_tick: u64,
     pub(crate) time_selection: Option<crate::arrange::TimeSelection>,
     pub(crate) time_drag: Option<(u64, usize)>,
@@ -279,6 +280,7 @@ impl App {
             returns_visible: true,
             io_open: true,
             sends_open: true,
+            crossfader_open: false,
             insert_tick: 0,
             time_selection: None,
             time_drag: None,
@@ -999,7 +1001,7 @@ impl App {
             }
             Command::ToggleTrackSolo => {
                 if let Some(id) = self.selection.track {
-                    self.edit_track(id, |t| t.solo = !t.solo);
+                    self.toggle_solo(id);
                 }
             }
             Command::ToggleTrackRecord => {
@@ -1640,6 +1642,17 @@ impl App {
                 }
                 self.menu_toggle(ui, "In/Out", self.io_open, Command::ToggleInOut);
                 self.menu_toggle(ui, "Sends", self.sends_open, Command::ToggleSends);
+                if ui
+                    .add(egui::Button::selectable(
+                        self.crossfader_visible(),
+                        "Crossfader",
+                    ))
+                    .on_hover_text("Show the crossfader and the A and B buttons in the mixer of the Clip Grid.")
+                    .clicked()
+                {
+                    self.toggle_crossfader();
+                    ui.close();
+                }
                 self.menu_toggle(ui, "Returns", self.returns_visible, Command::ToggleReturns);
                 self.menu_item(ui, "Take Lanes", Command::ShowTakeLanes);
                 self.menu_toggle(

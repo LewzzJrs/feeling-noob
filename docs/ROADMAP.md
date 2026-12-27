@@ -99,9 +99,10 @@ Done in Phase 38: grooves. A Groove Pool holds swing presets and grooves extract
 
 Done in Phase 39: an audio track can record another track, a group or Main from inside the project, without a latency shift, and can monitor another track. VST3 and CLAP effects with a sidechain input can listen to another track.
 
+Done in Phase 40: a crossfader with A and B assignment for tracks, groups and returns, and a cue mode that sends tracks to Cue Out before their fader. The metronome also plays on Cue Out.
+
 Not started, in rough priority order:
 
-- Crossfader and cue output
 - CPU meter per track
 - Event list editor, project versions, MIDI output to hardware
 

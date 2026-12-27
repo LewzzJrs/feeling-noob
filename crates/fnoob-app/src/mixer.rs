@@ -2,7 +2,7 @@ use crate::app::App;
 use crate::ui_kit::{hint, knob};
 use eframe::egui::{self, Color32, CornerRadius, Painter, Rect, RichText, Ui};
 use fnoob_core::catalog::CatalogEntry;
-use fnoob_core::model::InputSource;
+use fnoob_core::model::{CrossfadeSide, InputSource};
 use fnoob_core::model::{
     Id, MAX_FADER_DB, Monitor, Output, Project, SILENT_DB, TrackKind, return_letter,
 };
@@ -13,6 +13,7 @@ const METER_DECAY: f32 = 0.88;
 const ARM: Color32 = Color32::from_rgb(230, 70, 70);
 const ACTIVE: Color32 = Color32::from_rgb(235, 170, 60);
 const SOLO: Color32 = Color32::from_rgb(70, 150, 230);
+const CUE: Color32 = Color32::from_rgb(120, 200, 120);
 
 const HOLD: std::time::Duration = std::time::Duration::from_millis(1500);
 const CLIP_SHOW: std::time::Duration = std::time::Duration::from_secs(3);
@@ -391,7 +392,31 @@ impl App {
                     MixTarget::Master => {}
                 });
             }
-            if let (Some(solo), MixTarget::Track(id)) = (s.solo, target) {
+            if target == MixTarget::Master {
+                let on = self.settings.solo_cues;
+                let response = hint(
+                    toggle(ui, on, "Cue", CUE, 30.0),
+                    "Cue mode: the S buttons become C buttons that send a track to Cue Out before its fader, without changing the mix.",
+                );
+                if response.clicked() {
+                    self.set_solo_cues(!on);
+                }
+            }
+            let cue = match target {
+                MixTarget::Track(id) if self.settings.solo_cues && s.solo == Some(false) => {
+                    self.project.track(id).map(|t| (id, t.cue))
+                }
+                _ => None,
+            };
+            if let Some((id, on)) = cue {
+                let response = hint(
+                    toggle(ui, on, "C", CUE, 18.0),
+                    "Cue: hear this track on Cue Out, before its volume and the crossfader.",
+                );
+                if response.clicked() {
+                    self.toggle_solo(id);
+                }
+            } else if let (Some(solo), MixTarget::Track(id)) = (s.solo, target) {
                 let response = hint(
                     toggle(ui, solo, "S", SOLO, 18.0),
                     "Solo: hear only soloed tracks.",
@@ -402,7 +427,7 @@ impl App {
                     fnoob_core::midi_map::MapTarget::TrackSolo(id),
                 );
                 if response.clicked() {
-                    self.edit_track(id, |t| t.solo = !t.solo);
+                    self.toggle_solo(id);
                 }
             }
             if let (Some(arm), MixTarget::Track(id)) = (s.arm, target) {
@@ -610,6 +635,117 @@ impl App {
             });
         });
         self.mix_buttons(ui, target);
+        if self.crossfader_visible() {
+            self.mix_crossfade(ui, target);
+        }
+    }
+
+    pub(crate) fn toggle_solo(&mut self, id: Id) {
+        let cues = self.settings.solo_cues;
+        self.edit_track(id, |t| {
+            if cues && !t.solo {
+                t.cue = !t.cue;
+            } else {
+                t.solo = !t.solo;
+            }
+        });
+    }
+
+    fn set_solo_cues(&mut self, on: bool) {
+        self.settings.solo_cues = on;
+        self.save_settings();
+        if !on && self.project.tracks.iter().any(|t| t.cue) {
+            self.edit(|p| {
+                for track in &mut p.tracks {
+                    track.cue = false;
+                }
+            });
+        }
+        if on && self.settings.cue_out == self.settings.main_out {
+            self.message = Some(
+                "Cue Out and Main Out are the same pair, so cued tracks play on top of the mix."
+                    .into(),
+            );
+        }
+    }
+
+    pub(crate) fn crossfader_visible(&self) -> bool {
+        self.crossfader_open || self.project.uses_crossfader()
+    }
+
+    pub(crate) fn toggle_crossfader(&mut self) {
+        if self.crossfader_visible() && self.project.uses_crossfader() {
+            self.message =
+                Some("The crossfader stays visible while a track is assigned to A or B.".into());
+            return;
+        }
+        self.crossfader_open = !self.crossfader_open;
+        if self.crossfader_open && !(self.session.open && self.mixer_open) {
+            self.message =
+                Some("The crossfader is in the mixer of the Clip Grid (View > Mixer).".into());
+        }
+    }
+
+    fn mix_crossfade(&mut self, ui: &mut Ui, target: MixTarget) {
+        let current = match target {
+            MixTarget::Track(id) => self.project.track(id).and_then(|t| t.crossfade),
+            MixTarget::Return(index) => self.project.returns.get(index).and_then(|r| r.crossfade),
+            MixTarget::Master => {
+                self.crossfader(ui);
+                return;
+            }
+        };
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            for (side, text) in [(CrossfadeSide::A, "A"), (CrossfadeSide::B, "B")] {
+                let on = current == Some(side);
+                let response = hint(
+                    toggle(ui, on, text, ACTIVE, 31.0),
+                    "Crossfader side. Click again to take the track off the crossfader.",
+                );
+                if response.clicked() {
+                    let next = (!on).then_some(side);
+                    self.edit(|p| match target {
+                        MixTarget::Track(id) => {
+                            if let Some(t) = p.track_mut(id) {
+                                t.crossfade = next;
+                            }
+                        }
+                        MixTarget::Return(index) => {
+                            if let Some(r) = p.returns.get_mut(index) {
+                                r.crossfade = next;
+                            }
+                        }
+                        MixTarget::Master => {}
+                    });
+                }
+            }
+        });
+    }
+
+    fn crossfader(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 3.0;
+            ui.label(RichText::new("A").small());
+            let mut position = self.project.master.crossfader;
+            ui.spacing_mut().slider_width = (ui.available_width() - 14.0).max(30.0);
+            let response = ui.add(egui::Slider::new(&mut position, -1.0..=1.0).show_value(false));
+            let response = hint(
+                response,
+                "Crossfader: blends the tracks on A with the tracks on B. Double-click for the middle.",
+            );
+            self.map_overlay(
+                ui,
+                response.rect,
+                fnoob_core::midi_map::MapTarget::Crossfader,
+            );
+            if response.double_clicked() {
+                self.edit(|p| p.master.crossfader = 0.0);
+            } else {
+                self.live_edit(&response, |p| p.master.crossfader = position);
+            }
+            ui.label(RichText::new("B").small());
+        });
     }
 
     fn automation_write(&self, target: MixTarget) -> Option<(Id, u64)> {
@@ -778,7 +914,7 @@ impl App {
                 "Cue",
                 &mut cue,
                 "cue_out",
-                "Cue Out: the output pair for previews from the browser.",
+                "Cue Out: the output pair for browser previews, cued tracks and the metronome.",
             ),
             (
                 "Main",
@@ -809,7 +945,10 @@ impl App {
                 .prefix("Cue ")
                 .suffix(" dB"),
         );
-        let response = hint(response, "Cue volume: how loud browser previews play.");
+        let response = hint(
+            response,
+            "Cue volume: how loud browser previews and cued tracks play.",
+        );
         let changed =
             cue != self.settings.cue_out || main != self.settings.main_out || response.changed();
         if changed {

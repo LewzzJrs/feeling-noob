@@ -415,6 +415,8 @@ pub struct StripPlan {
     pub pan: f32,
     pub left: f32,
     pub right: f32,
+    pub fade: f32,
+    pub cue: bool,
     pub sends: [f32; MAX_RETURNS],
     pub pre_fader: [bool; MAX_RETURNS],
     pub to_main: bool,
@@ -455,6 +457,8 @@ impl StripPlan {
             pan: strip.pan,
             left: gain * left,
             right: gain * right,
+            fade: 1.0,
+            cue: false,
             sends: std::array::from_fn(|i| db_to_gain(strip.send_at(i).level_db)),
             pre_fader: std::array::from_fn(|i| strip.send_at(i).pre_fader),
             to_main,
@@ -476,7 +480,8 @@ impl StripPlan {
         let volume = envelope_at(&envelopes.volume, sample, self.volume_db);
         let pan = envelope_at(&envelopes.pan, sample, self.pan);
         let gain = db_to_gain(if volume <= -60.0 { -144.0 } else { volume })
-            * offsets.map_or(1.0, |o| o.gain);
+            * offsets.map_or(1.0, |o| o.gain)
+            * self.fade;
         let (left, right) = pan_gains(pan + offsets.map_or(0.0, |o| o.pan));
         let mut sends = self.sends;
         for (target, lane) in sends.iter_mut().zip(&envelopes.sends) {
@@ -665,6 +670,10 @@ fn member_strip(
     plugins: &PluginMap,
 ) -> StripPlan {
     let mut strip = StripPlan::new(&track.strip, index, plugins, track.output != Output::None);
+    strip.fade = project.master.crossfade_gain(track.crossfade);
+    strip.left *= strip.fade;
+    strip.right *= strip.fade;
+    strip.cue = track.cue;
     strip.group = track
         .group
         .and_then(|g| group_ids(project).iter().position(|id| *id == g));
@@ -894,7 +903,7 @@ impl RenderPlan {
                     let gain = if ret.mute {
                         0.0
                     } else {
-                        db_to_gain(ret.volume_db)
+                        db_to_gain(ret.volume_db) * project.master.crossfade_gain(ret.crossfade)
                     };
                     let (left, right) = pan_gains(ret.pan);
                     ReturnPlan {

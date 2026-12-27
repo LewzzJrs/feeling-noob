@@ -675,6 +675,8 @@ pub struct ReturnTrack {
     pub pan: f32,
     pub mute: bool,
     pub inserts: Vec<PluginSlot>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub crossfade: Option<CrossfadeSide>,
 }
 
 impl Default for ReturnTrack {
@@ -685,19 +687,47 @@ impl Default for ReturnTrack {
             pan: 0.0,
             mute: false,
             inserts: Vec::new(),
+            crossfade: None,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CrossfadeSide {
+    A,
+    B,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Master {
     pub volume_db: f32,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub crossfader: f32,
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
+}
+
+impl Master {
+    pub fn crossfade_gain(&self, side: Option<CrossfadeSide>) -> f32 {
+        let position = self.crossfader;
+        match side {
+            None => 1.0,
+            Some(CrossfadeSide::A) if position >= 1.0 => 0.0,
+            Some(CrossfadeSide::A) => pan_gains(position).0,
+            Some(CrossfadeSide::B) => pan_gains(position).1,
+        }
+    }
 }
 
 impl Default for Master {
     fn default() -> Self {
-        Self { volume_db: 0.0 }
+        Self {
+            volume_db: 0.0,
+            crossfader: 0.0,
+        }
     }
 }
 
@@ -1117,6 +1147,10 @@ pub struct Track {
     pub audio_input: Option<AudioInput>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_from: Option<InputSource>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crossfade: Option<CrossfadeSide>,
+    #[serde(skip)]
+    pub cue: bool,
     #[serde(default)]
     pub instrument: Option<Instrument>,
     #[serde(default)]
@@ -1342,6 +1376,11 @@ impl Project {
         self.tracks
             .iter()
             .find_map(|t| t.all_regions().find(|r| r.id == id).map(|r| (t, r)))
+    }
+
+    pub fn uses_crossfader(&self) -> bool {
+        self.tracks.iter().any(|t| t.crossfade.is_some())
+            || self.returns.iter().any(|r| r.crossfade.is_some())
     }
 
     pub fn any_solo(&self) -> bool {

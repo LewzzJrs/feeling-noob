@@ -1,6 +1,6 @@
 use crate::audio_data::wav_spec;
 use crate::plan::{MAX_BLOCK, RenderPlan};
-use crate::processor::{Command, EngineHandle, Processor, create};
+use crate::processor::{Command, EngineHandle, Outputs, Processor, create};
 use crate::record::write_sample;
 use fnoob_core::settings::RecordFormat;
 use fnoob_platform::plugin::PluginProcessor;
@@ -90,7 +90,15 @@ pub fn start_bounce(mut request: BounceRequest) -> Result<BounceJob, String> {
             .send(Command::InstallBuiltin { slot, effect })
             .map_err(|_| "too many plugins".to_owned())?;
     }
-    for command in [Command::Locate(request.start), Command::Play] {
+    let outputs = Outputs {
+        cue_gain: 0.0,
+        ..Outputs::default()
+    };
+    for command in [
+        Command::SetOutputs(outputs),
+        Command::Locate(request.start),
+        Command::Play,
+    ] {
         handle
             .send(command)
             .map_err(|_| "the bounce engine is busy".to_owned())?;

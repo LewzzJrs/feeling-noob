@@ -15,6 +15,7 @@ pub enum MapTarget {
     ReturnPan(u8),
     ReturnMute(u8),
     MasterVolume,
+    Crossfader,
     Device(Id, u8),
 }
 
@@ -122,6 +123,10 @@ pub fn apply(project: &mut Project, target: MapTarget, value: u8, previous: Opti
             project.master.volume_db = level(value);
             Some(())
         }
+        MapTarget::Crossfader => {
+            project.master.crossfader = pan(value);
+            Some(())
+        }
         MapTarget::Device(slot, param) => slot_mut(project, slot).and_then(|s| {
             let effect = s.builtin.as_mut()?;
             effect.set_normal(param, f32::from(value.min(127)) / 127.0);
@@ -156,6 +161,7 @@ pub fn describe(project: &Project, target: MapTarget) -> String {
         MapTarget::ReturnPan(i) => format!("{} Pan", ret(i)),
         MapTarget::ReturnMute(i) => format!("{} On/Off", ret(i)),
         MapTarget::MasterVolume => "Main Volume".to_owned(),
+        MapTarget::Crossfader => "Crossfader".to_owned(),
         MapTarget::Device(slot, param) => project
             .tracks
             .iter()
@@ -188,6 +194,8 @@ mod tests {
         let t = add_track(&mut p, TrackKind::Audio);
         assign(&mut p, 0, 7, MapTarget::TrackVolume(t));
         assign(&mut p, 0, 10, MapTarget::TrackPan(t));
+        assert!(apply(&mut p, MapTarget::Crossfader, 127, None));
+        assert_eq!(p.master.crossfader, 1.0);
         assign(&mut p, 0, 20, MapTarget::TrackMute(t));
         assert!(apply(&mut p, MapTarget::TrackVolume(t), 127, None));
         assert_eq!(p.track(t).unwrap().strip.volume_db, MAX_FADER_DB);

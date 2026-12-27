@@ -18,6 +18,7 @@ pub struct Settings {
     pub main_out: usize,
     pub cue_out: usize,
     pub cue_volume_db: f32,
+    pub solo_cues: bool,
 }
 
 pub const MAX_RECENT: usize = 10;
@@ -155,6 +156,7 @@ mod tests {
             main_out: 1,
             cue_out: 0,
             cue_volume_db: -3.0,
+            solo_cues: true,
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);
