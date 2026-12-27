@@ -2,7 +2,7 @@ use crate::app::App;
 use fnoob_core::edit;
 use fnoob_core::io::AUDIO_DIR;
 use fnoob_core::model::{Id, TrackKind};
-use fnoob_core::settings::InputChoice;
+use fnoob_core::settings::{InputChoice, RecordFormat};
 use fnoob_engine::audio_data::{AudioData, load_wav};
 use fnoob_engine::decode;
 use fnoob_engine::device::{DeviceError, list_input_devices, open_input};
@@ -16,7 +16,7 @@ const START_TIMEOUT_FRAMES: u32 = 120;
 
 pub struct AudioTake {
     recorder: WavRecorder,
-    tracks: Vec<(Id, String)>,
+    tracks: Vec<(Id, String, bool)>,
     started: bool,
     waited: u32,
 }
@@ -131,10 +131,20 @@ impl App {
         let Some(dir) = self.project_dir.clone() else {
             return Err("The project has no folder.".into());
         };
-        let Some(input) = &self.input else {
-            return Err("No audio input is open. Choose one in Audio and MIDI Settings.".into());
+        let outside = armed
+            .iter()
+            .filter_map(|id| self.project.track(*id))
+            .any(|t| t.input_from.is_none());
+        let (channels, rate) = match &self.input {
+            Some(input) => (input.channels, input.sample_rate),
+            None if outside => {
+                return Err(
+                    "No audio input is open. Choose one in Audio and MIDI Settings.".into(),
+                );
+            }
+            None => (0, self.sample_rate()),
         };
-        let (channels, rate) = (input.channels, input.sample_rate);
+        let mut sources = Vec::new();
         let mut taken = HashSet::new();
         let mut targets = Vec::new();
         let mut tracks = Vec::new();
@@ -145,15 +155,34 @@ impl App {
             let input = track.audio_input.unwrap_or_default();
             let rel = unique_audio_path(&dir, &file_stem_for(&track.name), &taken);
             taken.insert(rel.clone());
-            targets.push(RecordTarget {
-                path: dir.join(&rel),
-                first_channel: input.first_channel,
-                channels: input.channels,
+            let path = dir.join(&rel);
+            targets.push(match track.input_from {
+                Some(source) => {
+                    sources.push(source);
+                    RecordTarget {
+                        path,
+                        first_channel: channels + 2 * (sources.len() as u16 - 1),
+                        channels: 2,
+                        format: RecordFormat::Float32,
+                    }
+                }
+                None if input.first_channel + input.channels > channels => {
+                    return Err(format!(
+                        "{}: input channel {} is not available on this device.",
+                        track.name,
+                        input.first_channel + input.channels
+                    ));
+                }
+                None => RecordTarget {
+                    path,
+                    first_channel: input.first_channel,
+                    channels: input.channels,
+                    format: self.settings.record_format,
+                },
             });
-            tracks.push((id, rel));
+            tracks.push((id, rel, track.input_from.is_some()));
         }
-        let (recorder, sink) =
-            start_recording(channels, rate, self.settings.record_format, targets)?;
+        let (recorder, sink) = start_recording(channels, sources, rate, targets)?;
         self.send(EngineCommand::SetRecordSink(sink));
         self.audio_take = Some(AudioTake {
             recorder,
@@ -215,7 +244,7 @@ impl App {
                 timeline.tick_to_sample(range.end_tick),
             )
         });
-        let placed: Vec<(u64, u64, u64)> =
+        let place = |latency: u64| -> Vec<(u64, u64, u64)> {
             fnoob_core::takes::take_passes(start, latency, frames, loop_samples)
                 .into_iter()
                 .filter_map(|pass| {
@@ -226,17 +255,24 @@ impl App {
                     let shift = timeline.tick_to_sample(tick) - pass.at;
                     (pass.frames > shift).then(|| (tick, pass.offset + shift, pass.frames - shift))
                 })
-                .collect();
-        if placed.is_empty() {
+                .collect()
+        };
+        let (outside, inside) = (place(latency), place(0));
+        if take
+            .tracks
+            .iter()
+            .all(|t| if t.2 { &inside } else { &outside }.is_empty())
+        {
             self.message = Some("The recording was shorter than the latency.".into());
             return;
         }
         let mut created = Vec::new();
         self.edit(|p| {
-            for ((track, rel), file) in take.tracks.iter().zip(&files) {
+            for ((track, rel, internal), file) in take.tracks.iter().zip(&files) {
+                let placed = if *internal { &inside } else { &outside };
                 let file_id = edit::add_audio_file(p, rel.clone(), file.channels, file.frames);
                 let mut lanes = Vec::new();
-                for &(tick, offset, length) in &placed {
+                for &(tick, offset, length) in placed {
                     let Some(region) = edit::add_audio_region(p, *track, tick, file_id, offset)
                     else {
                         continue;
@@ -263,8 +299,8 @@ impl App {
                 }
             }
         });
-        if placed.len() > 1 {
-            for (track, _) in &take.tracks {
+        for (track, _, internal) in &take.tracks {
+            if if *internal { &inside } else { &outside }.len() > 1 {
                 self.takes_open.insert(*track);
             }
         }
@@ -274,10 +310,12 @@ impl App {
         self.message = Some(if overruns > 0 {
             format!("Recorded audio, but {overruns} frames were lost. Try a larger buffer.")
         } else {
-            format!(
-                "Recorded {:.1} s of audio (latency shift {latency} frames).",
-                frames as f64 / f64::from(self.sample_rate())
-            )
+            let seconds = frames as f64 / f64::from(self.sample_rate());
+            if take.tracks.iter().all(|t| t.2) {
+                format!("Recorded {seconds:.1} s of audio.")
+            } else {
+                format!("Recorded {seconds:.1} s of audio (latency shift {latency} frames).")
+            }
         });
     }
 

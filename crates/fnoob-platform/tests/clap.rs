@@ -75,6 +75,20 @@ fn audio_and_normalized_parameters_reach_the_plugin() {
 }
 
 #[test]
+fn a_sidechain_signal_reaches_the_second_input() {
+    let (plugin, mut processor, _) = open(None);
+    assert!(plugin.has_sidechain());
+    processor.set_param(3, 1.0);
+    run(&mut processor, 0.4, 64);
+    let key = [0.7f32; 64];
+    processor.set_key(Some((&key, &key)), 64);
+    assert_eq!(run(&mut processor, 0.4, 64).0[10], 0.7);
+    assert_eq!(run(&mut processor, 0.4, 64).0[10], 0.4);
+    processor.set_key(None, 64);
+    assert_eq!(run(&mut processor, 0.4, 64).0[10], 0.0);
+}
+
+#[test]
 fn notes_start_and_stop_at_their_sample() {
     let (_plugin, mut processor, _) = open(None);
     processor.note(48, 60, 0);

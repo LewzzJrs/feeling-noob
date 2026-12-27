@@ -182,7 +182,14 @@ fn process_does_not_allocate() {
             samples: input_rx,
             channels: 2,
         },
-        Command::SetRecordSink(sink_tx),
+        Command::SetRecordSink(fnoob_engine::record::RecordSink {
+            samples: sink_tx,
+            inputs: 2,
+            sources: vec![
+                fnoob_core::model::InputSource::Main,
+                fnoob_core::model::InputSource::Track(track),
+            ],
+        }),
         Command::SetLiveTrack(Some(track)),
         Command::SetPlan(Box::new(RenderPlan::build(&project, 48_000, &pool, &map))),
         Command::Preview {

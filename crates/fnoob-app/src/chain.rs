@@ -830,12 +830,17 @@ impl App {
                             }
                         });
                     }
-                    if slot.takes_sidechain() {
+                    if slot.takes_sidechain() && matches!(owner, Owner::Track(_)) {
                         self.sidechain_picker(ui, owner, slot);
                     }
                     self.device_map_row(ui, slot.clone());
                 }
-                None => self.plugin_body(ui, slot),
+                None => {
+                    if matches!(owner, Owner::Track(_)) && self.plugin_has_sidechain(slot.id) {
+                        self.sidechain_picker(ui, owner, slot);
+                    }
+                    self.plugin_body(ui, slot);
+                }
             }
         });
         if let Some(drag) = card.response.dnd_hover_payload::<DeviceDrag>()

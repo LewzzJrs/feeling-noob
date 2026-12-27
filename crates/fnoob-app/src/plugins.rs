@@ -376,6 +376,12 @@ impl App {
         .map_err(|e| e.to_string())
     }
 
+    pub(crate) fn plugin_has_sidechain(&self, id: Id) -> bool {
+        self.plugins.loaded.get(&id).is_some_and(
+            |l| matches!(&l.kind, LoadedKind::Vst3 { plugin, .. } if plugin.has_sidechain()),
+        )
+    }
+
     pub(crate) fn sync_plugins(&mut self) {
         if self.audio.is_none() {
             return;

@@ -1,5 +1,6 @@
 use crate::audio_data::wav_spec;
 use crate::processor::audio_channel;
+use fnoob_core::model::InputSource;
 use fnoob_core::settings::RecordFormat;
 use rtrb::{Consumer, Producer};
 use std::fs::File;
@@ -11,6 +12,7 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 const RING_SECONDS: usize = 4;
+pub const MAX_SOURCES: usize = 32;
 const IDLE_SLEEP: Duration = Duration::from_millis(5);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,6 +20,19 @@ pub struct RecordTarget {
     pub path: PathBuf,
     pub first_channel: u16,
     pub channels: u16,
+    pub format: RecordFormat,
+}
+
+pub struct RecordSink {
+    pub samples: Producer<f32>,
+    pub inputs: usize,
+    pub sources: Vec<InputSource>,
+}
+
+impl RecordSink {
+    pub fn width(&self) -> usize {
+        self.inputs + self.sources.len() * 2
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,14 +51,20 @@ pub struct WavRecorder {
 
 pub fn start_recording(
     input_channels: u16,
+    sources: Vec<InputSource>,
     sample_rate: u32,
-    format: RecordFormat,
     targets: Vec<RecordTarget>,
-) -> Result<(WavRecorder, Producer<f32>), String> {
-    let width = usize::from(input_channels.max(1));
+) -> Result<(WavRecorder, RecordSink), String> {
+    if sources.len() > MAX_SOURCES {
+        return Err(format!(
+            "at most {MAX_SOURCES} tracks can be recorded from inside the project at once"
+        ));
+    }
+    let inputs = usize::from(input_channels);
+    let width = inputs + sources.len() * 2;
     let mut writers = Vec::with_capacity(targets.len());
     for target in &targets {
-        if target.first_channel + target.channels > input_channels {
+        if usize::from(target.first_channel + target.channels) > width {
             return Err(format!(
                 "input channel {} is not available on this device",
                 target.first_channel + target.channels
@@ -52,9 +73,11 @@ pub fn start_recording(
         if let Some(dir) = target.path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let writer =
-            hound::WavWriter::create(&target.path, wav_spec(target.channels, sample_rate, format))
-                .map_err(|e| format!("cannot create {}: {e}", target.path.display()))?;
+        let writer = hound::WavWriter::create(
+            &target.path,
+            wav_spec(target.channels, sample_rate, target.format),
+        )
+        .map_err(|e| format!("cannot create {}: {e}", target.path.display()))?;
         writers.push(writer);
     }
     let (producer, consumer) = audio_channel(sample_rate as usize * width * RING_SECONDS);
@@ -62,9 +85,14 @@ pub fn start_recording(
     let thread_stop = Arc::clone(&stop);
     let handle = std::thread::Builder::new()
         .name("fnoob-recorder".into())
-        .spawn(move || write_loop(consumer, width, format, targets, writers, &thread_stop))
+        .spawn(move || write_loop(consumer, width, targets, writers, &thread_stop))
         .map_err(|e| e.to_string())?;
-    Ok((WavRecorder { stop, handle }, producer))
+    let sink = RecordSink {
+        samples: producer,
+        inputs,
+        sources,
+    };
+    Ok((WavRecorder { stop, handle }, sink))
 }
 
 pub(crate) fn write_sample(
@@ -87,7 +115,6 @@ pub(crate) fn write_sample(
 fn write_loop(
     mut consumer: Consumer<f32>,
     width: usize,
-    format: RecordFormat,
     targets: Vec<RecordTarget>,
     mut writers: Vec<Writer>,
     stop: &AtomicBool,
@@ -104,7 +131,7 @@ fn write_loop(
             for (target, writer) in targets.iter().zip(writers.iter_mut()) {
                 let first = usize::from(target.first_channel);
                 for &sample in &frame[first..first + usize::from(target.channels)] {
-                    write_sample(writer, format, sample).map_err(|e| e.to_string())?;
+                    write_sample(writer, target.format, sample).map_err(|e| e.to_string())?;
                 }
             }
             frames += 1;
@@ -153,18 +180,19 @@ mod tests {
                 path: dir.join("audio").join("left.wav"),
                 first_channel: 0,
                 channels: 1,
+                format: RecordFormat::Float32,
             },
             RecordTarget {
                 path: dir.join("audio").join("both.wav"),
                 first_channel: 0,
                 channels: 2,
+                format: RecordFormat::Float32,
             },
         ];
-        let (recorder, mut producer) =
-            start_recording(2, 48_000, RecordFormat::Float32, targets).unwrap();
+        let (recorder, mut producer) = start_recording(2, Vec::new(), 48_000, targets).unwrap();
         for i in 0..1000 {
-            producer.push(i as f32 / 1000.0).unwrap();
-            producer.push(-(i as f32) / 1000.0).unwrap();
+            producer.samples.push(i as f32 / 1000.0).unwrap();
+            producer.samples.push(-(i as f32) / 1000.0).unwrap();
         }
         let files = recorder.finish().unwrap();
         assert_eq!(files.len(), 2);
@@ -184,8 +212,9 @@ mod tests {
             path: dir.join("never.wav"),
             first_channel: 1,
             channels: 2,
+            format: RecordFormat::Float32,
         };
-        assert!(start_recording(2, 48_000, RecordFormat::Float32, vec![target]).is_err());
+        assert!(start_recording(2, Vec::new(), 48_000, vec![target]).is_err());
     }
 
     #[test]
@@ -218,9 +247,9 @@ mod tests {
             path: dir.join("audio").join("take.wav"),
             first_channel: 1,
             channels: 1,
+            format: RecordFormat::Float32,
         };
-        let (recorder, sink) =
-            start_recording(2, 48_000, RecordFormat::Float32, vec![target]).unwrap();
+        let (recorder, sink) = start_recording(2, Vec::new(), 48_000, vec![target]).unwrap();
         handle.send(Command::SetRecordSink(sink)).unwrap();
         handle.send(Command::Record).unwrap();
         let mut out = vec![0.0f32; 2 * 480];
@@ -256,11 +285,12 @@ mod tests {
                 path: path.clone(),
                 first_channel: 0,
                 channels: 1,
+                format,
             };
             let (recorder, mut producer) =
-                start_recording(1, 48_000, format, vec![target]).unwrap();
+                start_recording(1, Vec::new(), 48_000, vec![target]).unwrap();
             for v in [0.5f32, -0.25, 1.5, f32::NAN] {
-                producer.push(v).unwrap();
+                producer.samples.push(v).unwrap();
             }
             recorder.finish().unwrap();
             let reader = hound::WavReader::open(&path).unwrap();

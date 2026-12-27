@@ -127,7 +127,37 @@ pub fn instantiate(
     Ok((plugin, Box::new(processor)))
 }
 
+fn fill_bus(channels: &mut [Vec<f32>], left: &[f32], right: &[f32], frames: usize) {
+    match channels {
+        [mono] => {
+            for (i, sample) in mono[..frames].iter_mut().enumerate() {
+                *sample = (left[i] + right[i]) * 0.5;
+            }
+        }
+        [l, r, rest @ ..] => {
+            l[..frames].copy_from_slice(&left[..frames]);
+            r[..frames].copy_from_slice(&right[..frames]);
+            rest.iter_mut().for_each(|c| c[..frames].fill(0.0));
+        }
+        [] => {}
+    }
+}
+
+fn fill_key(channels: &mut [Vec<f32>], key: Option<(&[f32], &[f32])>, frames: usize) {
+    match key {
+        Some((left, right)) => fill_bus(channels, left, right, frames),
+        None => channels.iter_mut().for_each(|c| c[..frames].fill(0.0)),
+    }
+}
+
 impl Plugin {
+    pub fn has_sidechain(&self) -> bool {
+        match &self.kind {
+            PluginKind::Vst3(plugin) => plugin.sidechain,
+            PluginKind::Clap(plugin) => plugin.sidechain,
+        }
+    }
+
     pub fn parameters(&self) -> Vec<ParameterInfo> {
         match &self.kind {
             PluginKind::Vst3(plugin) => plugin.parameters(),
@@ -195,6 +225,13 @@ impl PluginProcessor {
         match self {
             Self::Vst3(plugin) => plugin.set_param(id, value),
             Self::Clap(plugin) => plugin.set_param(id, value),
+        }
+    }
+
+    pub fn set_key(&mut self, key: Option<(&[f32], &[f32])>, frames: usize) {
+        match self {
+            Self::Vst3(plugin) => plugin.set_key(key, frames),
+            Self::Clap(plugin) => plugin.set_key(key, frames),
         }
     }
 

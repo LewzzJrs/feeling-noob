@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::ui_kit::{hint, knob};
 use eframe::egui::{self, Color32, CornerRadius, Painter, Rect, RichText, Ui};
 use fnoob_core::catalog::CatalogEntry;
+use fnoob_core::model::InputSource;
 use fnoob_core::model::{
     Id, MAX_FADER_DB, Monitor, Output, Project, SILENT_DB, TrackKind, return_letter,
 };
@@ -619,6 +620,16 @@ impl App {
             .then(|| (id, self.playhead_tick()))
     }
 
+    fn source_name(&self, source: InputSource) -> String {
+        match source {
+            InputSource::Main => "Main".to_owned(),
+            InputSource::Track(id) => self
+                .project
+                .track(id)
+                .map_or_else(|| "Missing track".to_owned(), |t| t.name.clone()),
+        }
+    }
+
     pub(crate) fn track_io(&mut self, ui: &mut Ui, id: Id) {
         let Some(track) = self.project.track(id) else {
             return;
@@ -627,19 +638,45 @@ impl App {
         match kind {
             TrackKind::Audio => {
                 let current = track.audio_input.unwrap_or_default();
+                let from = track.input_from;
                 egui::ComboBox::from_id_salt(("io_input", id))
                     .width(70.0)
-                    .selected_text(crate::timeline::input_label(current))
+                    .selected_text(match from {
+                        Some(source) => self.source_name(source),
+                        None => crate::timeline::input_label(current),
+                    })
+                    .truncate()
                     .show_ui(ui, |ui| {
                         for option in crate::timeline::input_options(self.input_channels()) {
                             if ui
                                 .selectable_label(
-                                    option == current,
+                                    from.is_none() && option == current,
                                     crate::timeline::input_label(option),
                                 )
                                 .clicked()
                             {
-                                self.edit_track(id, |t| t.audio_input = Some(option));
+                                self.edit_track(id, |t| {
+                                    t.audio_input = Some(option);
+                                    if t.input_from.take().is_some() && t.monitor == Monitor::Off {
+                                        t.monitor = Monitor::Auto;
+                                    }
+                                });
+                            }
+                        }
+                        ui.separator();
+                        ui.weak("Record from inside the project");
+                        for source in self.project.input_sources(id) {
+                            if ui
+                                .selectable_label(from == Some(source), self.source_name(source))
+                                .on_hover_text(
+                                    "Record this sound after its effects, volume and pan. Monitoring is turned off, because the sound is already heard.",
+                                )
+                                .clicked()
+                            {
+                                self.edit_track(id, |t| {
+                                    t.input_from = Some(source);
+                                    t.monitor = Monitor::Off;
+                                });
                             }
                         }
                     });

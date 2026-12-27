@@ -5,9 +5,11 @@ use crate::plan::{
     AudioTrackPlan, Inserts, MASTER_METER, MAX_BLOCK, MAX_PLUGINS, METER_SLOTS, NO_OFF, Node,
     RenderPlan, StripPlan, TRACK_METERS, TrackPlan,
 };
+use crate::record::{MAX_SOURCES, RecordSink};
 use crate::session::{Session, SessionStatus};
 use fnoob_core::capture::Played;
 use fnoob_core::effects::BuiltinEffect;
+use fnoob_core::model::InputSource;
 use fnoob_core::model::{Id, MAX_RETURNS};
 use fnoob_core::time::beat_start_sample;
 use fnoob_platform::plugin::{PluginProcessor, Transport};
@@ -22,6 +24,16 @@ const RECORDED_CAPACITY: usize = 4096;
 const PLAYED_CAPACITY: usize = 4096;
 pub const MIDI_CAPACITY: usize = 1024;
 pub const MAX_INPUT_CHANNELS: usize = 32;
+const CENTER_MAKEUP: f32 = std::f32::consts::SQRT_2;
+
+#[derive(Debug, Clone, Copy)]
+enum Tap {
+    Silent,
+    Main,
+    Node(Node),
+    Group(usize),
+}
+
 const INPUT_BACKLOG_FRAMES: usize = 8192;
 const NO_TAKE: u64 = u64::MAX;
 
@@ -55,7 +67,7 @@ pub enum Command {
         samples: Consumer<f32>,
         channels: u16,
     },
-    SetRecordSink(Producer<f32>),
+    SetRecordSink(RecordSink),
     InstallPlugin {
         slot: usize,
         plugin: Box<PluginProcessor>,
@@ -139,7 +151,7 @@ pub enum Garbage {
     Plan(Box<RenderPlan>),
     Midi(Consumer<MidiEvent>),
     Input(Consumer<f32>),
-    Sink(Producer<f32>),
+    Sink(RecordSink),
     Plugin(Box<PluginProcessor>),
     Builtin(Box<BuiltinProcessor>),
     Audio(Arc<AudioData>),
@@ -332,7 +344,11 @@ pub struct Processor {
     peaks: [f32; METER_SLOTS * 2],
     input_channels: usize,
     input_frame: [f32; MAX_INPUT_CHANNELS],
-    sink: Option<Producer<f32>>,
+    sink: Option<RecordSink>,
+    captured: Vec<usize>,
+    captured_input: Vec<f32>,
+    heard_left: Vec<f32>,
+    heard_right: Vec<f32>,
     take_started: bool,
     recorder: Recorder,
     shared: Arc<Shared>,
@@ -388,6 +404,10 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         input_channels: 0,
         input_frame: [0.0; MAX_INPUT_CHANNELS],
         sink: None,
+        captured: Vec::with_capacity(MAX_BLOCK),
+        captured_input: vec![0.0; MAX_BLOCK * MAX_INPUT_CHANNELS],
+        heard_left: vec![0.0; MAX_BLOCK],
+        heard_right: vec![0.0; MAX_BLOCK],
         take_started: false,
         recorder: Recorder {
             out: recorded_tx,
@@ -810,12 +830,8 @@ impl Processor {
         (left, right)
     }
 
-    fn record_input_frame(&mut self) {
-        let width = self.input_channels;
-        let Some(sink) = &mut self.sink else {
-            return;
-        };
-        if width == 0 {
+    fn capture_frame(&mut self, f: usize) {
+        if self.sink.as_ref().is_none_or(|s| s.width() == 0) {
             return;
         }
         if !self.take_started {
@@ -824,13 +840,87 @@ impl Processor {
                 .take_start
                 .store(self.position, Ordering::Release);
         }
-        if sink.slots() < width {
-            self.shared.overruns.fetch_add(1, Ordering::Relaxed);
+        let row = self.captured.len() * MAX_INPUT_CHANNELS;
+        self.captured_input[row..row + MAX_INPUT_CHANNELS].copy_from_slice(&self.input_frame);
+        self.captured.push(f);
+    }
+
+    fn find_tap(&self, source: InputSource) -> Tap {
+        let id = match source {
+            InputSource::Main => return Tap::Main,
+            InputSource::Track(id) => id,
+        };
+        let plan = &self.plan;
+        if let Some(i) = plan.tracks.iter().position(|t| t.id == id) {
+            Tap::Node(Node::Track(i))
+        } else if let Some(i) = plan.audio_tracks.iter().position(|t| t.id == id) {
+            Tap::Node(Node::Audio(i))
+        } else if let Some(i) = plan.groups.iter().position(|g| g.id == id) {
+            Tap::Group(i)
+        } else {
+            Tap::Silent
+        }
+    }
+
+    fn tap(&self, tap: Tap, f: usize) -> (f32, f32) {
+        let position = self.positions[f];
+        let heard = match tap {
+            Tap::Silent => None,
+            Tap::Main => Some((self.heard_left[f], self.heard_right[f])),
+            Tap::Node(Node::Track(i)) => {
+                Some(&self.plan.tracks[i]).filter(|t| t.audible).map(|t| {
+                    let strip = t.strip.at(&t.envelopes, position, t.mods.offsets(f));
+                    (t.left[f] * strip.left, t.right[f] * strip.right)
+                })
+            }
+            Tap::Node(Node::Audio(i)) => Some(&self.plan.audio_tracks[i])
+                .filter(|t| t.audible)
+                .map(|t| {
+                    let strip = t.strip.at(&t.envelopes, position, t.mods.offsets(f));
+                    (t.left[f] * strip.left, t.right[f] * strip.right)
+                }),
+            Tap::Group(i) => Some(&self.plan.groups[i]).filter(|g| g.audible).map(|g| {
+                let strip = g.strip.at(&g.envelopes, position, None);
+                (g.left[f] * strip.left, g.right[f] * strip.right)
+            }),
+        };
+        heard.map_or((0.0, 0.0), |(l, r)| (l * CENTER_MAKEUP, r * CENTER_MAKEUP))
+    }
+
+    fn write_captured(&mut self) {
+        if self.captured.is_empty() {
             return;
         }
-        for &sample in &self.input_frame[..width] {
-            let _ = sink.push(sample);
+        if let Some(mut sink) = self.sink.take() {
+            let mut taps = [Tap::Silent; MAX_SOURCES];
+            for (tap, source) in taps.iter_mut().zip(&sink.sources) {
+                *tap = self.find_tap(*source);
+            }
+            let (width, count) = (sink.width(), sink.sources.len());
+            for (n, &f) in self.captured.iter().enumerate() {
+                if sink.samples.slots() < width {
+                    self.shared.overruns.fetch_add(1, Ordering::Relaxed);
+                    continue;
+                }
+                let row = &self.captured_input[n * MAX_INPUT_CHANNELS..][..MAX_INPUT_CHANNELS];
+                for channel in 0..sink.inputs {
+                    let sample = row.get(channel).copied().unwrap_or(0.0);
+                    let _ = sink.samples.push(sample);
+                }
+                for tap in taps
+                    .iter()
+                    .copied()
+                    .chain(std::iter::repeat(Tap::Silent))
+                    .take(count)
+                {
+                    let (left, right) = self.tap(tap, f);
+                    let _ = sink.samples.push(left);
+                    let _ = sink.samples.push(right);
+                }
+            }
+            self.sink = Some(sink);
         }
+        self.captured.clear();
     }
 
     fn drain_commands(&mut self) {
@@ -1114,7 +1204,7 @@ impl Processor {
                 self.recorder.end_held(self.position);
             }
             if playing && self.recording && self.plan.records_audio && self.in_record_window() {
-                self.record_input_frame();
+                self.capture_frame(f);
             }
             if playing {
                 self.position += 1;
@@ -1185,6 +1275,14 @@ impl Processor {
                 Node::Audio(index) => {
                     if !self.plan.audio_tracks[index].audible {
                         continue;
+                    }
+                    if let Some(source) = self.plan.audio_tracks[index].monitor_from {
+                        for f in 0..frames {
+                            let (left, right) = self.tap(Tap::Node(source), f);
+                            let track = &mut self.plan.audio_tracks[index];
+                            track.left[f] += left;
+                            track.right[f] += right;
+                        }
                     }
                     feed_keys(
                         &mut self.plugins,
@@ -1275,6 +1373,8 @@ impl Processor {
             let left = sum_l * master;
             let right = sum_r * master;
             peak(&mut self.peaks, MASTER_METER, left, right);
+            self.heard_left[f] = left;
+            self.heard_right[f] = right;
             let click = self.click[f];
             let (pl, pr) = match &self.preview {
                 Some(data) if self.preview_at < data.frames => {
@@ -1292,6 +1392,7 @@ impl Processor {
                 self.outputs,
             );
         }
+        self.write_captured();
         self.frame = 0;
     }
 }
@@ -1475,8 +1576,10 @@ fn feed_keys(
                 .filter(|t| t.audible)
                 .map(|t| (&t.left[..frames], &t.right[..frames])),
         };
-        if let Some(Some(EngineSlot::Builtin(effect))) = plugins.get_mut(*slot) {
-            effect.set_key(buffers, frames);
+        match plugins.get_mut(*slot) {
+            Some(Some(EngineSlot::Builtin(effect))) => effect.set_key(buffers, frames),
+            Some(Some(EngineSlot::Vst3(plugin))) => plugin.set_key(buffers, frames),
+            _ => {}
         }
     }
 }
@@ -2565,7 +2668,8 @@ mod tests {
         let (mut p, mut h) = create(SR, 1, audio_plan(&project, &pool));
         let mut tx = input_channel(&mut h, 1);
         let (sink, mut recorded) = audio_channel(1 << 16);
-        h.send(Command::SetRecordSink(sink)).unwrap();
+        h.send(Command::SetRecordSink(inputs_only(sink, 1)))
+            .unwrap();
         h.send(Command::Locate(500)).unwrap();
         h.send(Command::Record).unwrap();
         for i in 0..1000 {
@@ -2594,7 +2698,8 @@ mod tests {
         let (mut p, mut h) = create(SR, 1, audio_plan(&project, &pool));
         let mut tx = input_channel(&mut h, 1);
         let (sink, mut recorded) = audio_channel(1 << 16);
-        h.send(Command::SetRecordSink(sink)).unwrap();
+        h.send(Command::SetRecordSink(inputs_only(sink, 1)))
+            .unwrap();
         h.send(Command::Locate(500)).unwrap();
         h.send(Command::Record).unwrap();
         for i in 0..1600 {
@@ -2606,6 +2711,118 @@ mod tests {
         let got: Vec<f32> = std::iter::from_fn(|| recorded.pop().ok()).collect();
         assert_eq!(got.len(), 1600);
         assert_eq!(got[1599], 1599.0);
+    }
+
+    fn inputs_only(samples: Producer<f32>, inputs: usize) -> RecordSink {
+        RecordSink {
+            samples,
+            inputs,
+            sources: Vec::new(),
+        }
+    }
+
+    fn internal_project() -> (Project, fnoob_core::model::Id, AudioPool) {
+        let data = AudioData::from_samples(2, (0..4000).flat_map(|_| [0.5, -0.25]).collect());
+        let (mut project, source, pool) = audio_project(&data, 0);
+        project.metronome.enabled = false;
+        let target = add_track(&mut project, TrackKind::Audio);
+        let t = project.track_mut(target).unwrap();
+        t.record_enabled = true;
+        t.monitor = fnoob_core::model::Monitor::Off;
+        t.input_from = Some(InputSource::Track(source));
+        project.track_mut(source).unwrap().strip.volume_db = -6.0;
+        (project, target, pool)
+    }
+
+    fn capture(project: &Project, pool: &AudioPool, sources: Vec<InputSource>) -> Vec<f32> {
+        let (mut p, mut h) = create(SR, 2, audio_plan(project, pool));
+        let (samples, mut recorded) = audio_channel(1 << 16);
+        h.send(Command::SetRecordSink(RecordSink {
+            samples,
+            inputs: 1,
+            sources,
+        }))
+        .unwrap();
+        h.send(Command::Record).unwrap();
+        let mut out = vec![0.0; 2 * 1000];
+        p.process(&mut out);
+        assert_eq!(h.audio_take_start(), Some(0));
+        std::iter::from_fn(|| recorded.pop().ok()).collect()
+    }
+
+    #[test]
+    fn a_track_records_what_another_track_and_main_play() {
+        let (mut project, _, pool) = internal_project();
+        let source = project.tracks[0].id;
+        let group = fnoob_core::edit::group_tracks(&mut project, &[source]).unwrap();
+        let sources = vec![
+            InputSource::Track(source),
+            InputSource::Main,
+            InputSource::Track(group),
+            InputSource::Track(9999),
+        ];
+        let got = capture(&project, &pool, sources.clone());
+        assert_eq!(got.len(), 1000 * 9);
+        let six = fnoob_core::model::db_to_gain(-6.0);
+        let row = &got[500 * 9..501 * 9];
+        assert_eq!(row[0], 0.0);
+        assert_close(&row[1..3], &[0.5 * six, -0.25 * six]);
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        assert_close(&row[3..5], &[0.5 * six * c, -0.25 * six * c]);
+        assert_close(&row[5..7], &[0.5 * six * c, -0.25 * six * c]);
+        assert_eq!(row[7..9], [0.0, 0.0]);
+        project.track_mut(source).unwrap().mute = true;
+        let got = capture(&project, &pool, sources);
+        assert!(got.iter().all(|s| *s == 0.0));
+    }
+
+    #[test]
+    fn an_internal_take_plays_back_at_the_same_level() {
+        let (project, _, pool) = internal_project();
+        let source = project.tracks[0].id;
+        let got = capture(&project, &pool, vec![InputSource::Track(source)]);
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        let heard = {
+            let (mut p, mut h) = create(SR, 2, audio_plan(&project, &pool));
+            h.send(Command::Play).unwrap();
+            let mut out = vec![0.0; 2 * 600];
+            p.process(&mut out);
+            out[1000..1002].to_vec()
+        };
+        assert_close(&[got[1501] * c, got[1502] * c], &heard);
+    }
+
+    #[test]
+    fn monitoring_plays_the_source_track_through_the_target() {
+        let (mut project, target, pool) = internal_project();
+        let source = project.tracks[0].id;
+        project.track_mut(source).unwrap().output = fnoob_core::model::Output::None;
+        let play = |project: &Project| {
+            let (mut p, mut h) = create(SR, 2, audio_plan(project, &pool));
+            h.send(Command::Play).unwrap();
+            let mut out = vec![0.0; 2 * 600];
+            p.process(&mut out);
+            out[1000]
+        };
+        assert_eq!(play(&project), 0.0);
+        project.track_mut(target).unwrap().monitor = fnoob_core::model::Monitor::In;
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        assert_close(
+            &[play(&project)],
+            &[0.5 * fnoob_core::model::db_to_gain(-6.0) * c],
+        );
+        project.tracks.swap(0, 1);
+        assert_close(
+            &[play(&project)],
+            &[0.5 * fnoob_core::model::db_to_gain(-6.0) * c],
+        );
+        project.track_mut(target).unwrap().input_from = Some(InputSource::Main);
+        assert_eq!(play(&project), 0.0);
+        project.track_mut(target).unwrap().input_from = Some(InputSource::Track(source));
+        let source = project.track_mut(source).unwrap();
+        source.monitor = fnoob_core::model::Monitor::In;
+        source.input_from = Some(InputSource::Track(target));
+        assert!(play(&project).is_finite());
     }
 
     #[test]

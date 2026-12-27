@@ -60,6 +60,7 @@ impl Drop for Shared {
 pub(super) struct Vst3Plugin {
     shared: Arc<Shared>,
     pub latency: u32,
+    pub sidechain: bool,
 }
 
 struct BusBuffers {
@@ -93,6 +94,7 @@ pub struct Vst3Processor {
     inputs: Vec<BusBuffers>,
     outputs: Vec<BusBuffers>,
     input_headers: Vec<AudioBusBuffers>,
+    keyed: bool,
     output_headers: Vec<AudioBusBuffers>,
     context: ProcessContext,
     sample_rate: f64,
@@ -242,6 +244,9 @@ pub(super) fn instantiate(
         if input_count > 0 {
             component.activateBus(kAudio, kInput, 0, 1);
         }
+        if input_count > 1 {
+            component.activateBus(kAudio, kInput, 1, 1);
+        }
         if component.getBusCount(kEvent, kInput) > 0 {
             component.activateBus(kEvent, kInput, 0, 1);
         }
@@ -287,6 +292,7 @@ pub(super) fn instantiate(
     let plugin = Vst3Plugin {
         shared: Arc::clone(&shared),
         latency,
+        sidechain: inputs.get(1).is_some_and(|b| !b.channels.is_empty()),
     };
     let processor = Vst3Processor {
         processor,
@@ -296,6 +302,7 @@ pub(super) fn instantiate(
         inputs,
         outputs,
         input_headers,
+        keyed: false,
         output_headers,
         context: unsafe { std::mem::zeroed() },
         sample_rate,
@@ -406,10 +413,23 @@ impl Vst3Processor {
         self.params.add(id, 0, value.clamp(0.0, 1.0));
     }
 
+    pub fn set_key(&mut self, key: Option<(&[f32], &[f32])>, frames: usize) {
+        let frames = frames.min(self.max_block);
+        if let Some(bus) = self.inputs.get_mut(1) {
+            super::fill_key(&mut bus.channels, key, frames);
+            self.keyed = true;
+        }
+    }
+
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32], transport: &Transport) {
         let frames = left.len().min(right.len()).min(self.max_block);
         while let Ok(change) = self.changes.pop() {
             self.params.add(change.id, 0, change.value);
+        }
+        if !std::mem::take(&mut self.keyed)
+            && let Some(key) = self.inputs.get_mut(1)
+        {
+            super::fill_bus(&mut key.channels, left, right, frames);
         }
         if let Some(main) = self.inputs.first_mut() {
             match main.channels.as_mut_slice() {

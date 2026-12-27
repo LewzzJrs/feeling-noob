@@ -97,9 +97,10 @@ Done in Phase 37: clip envelopes for volume, pan, sends and built-in effect para
 
 Done in Phase 38: grooves. A Groove Pool holds swing presets and grooves extracted from MIDI or audio clips, each with quantize, timing, random and velocity amounts, and one amount for the whole project. A MIDI clip on the timeline or in the Clip Grid plays with its groove until Commit writes it into the notes.
 
+Done in Phase 39: an audio track can record another track, a group or Main from inside the project, without a latency shift, and can monitor another track. VST3 and CLAP effects with a sidechain input can listen to another track.
+
 Not started, in rough priority order:
 
-- Recording one track's output into another, sidechain for plugins
 - Crossfader and cue output
 - CPU meter per track
 - Event list editor, project versions, MIDI output to hardware

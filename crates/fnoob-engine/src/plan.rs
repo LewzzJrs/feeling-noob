@@ -3,8 +3,8 @@ use crate::clip_mod::{ClipMods, Offsets};
 use crate::session::Session;
 use crate::synth::Synth;
 use fnoob_core::model::{
-    AudioInput, Automation, ChannelStrip, Id, Instrument, MAX_INSERTS, MAX_RETURNS, Output,
-    PluginSlot, Project, RegionContent, TrackKind, db_to_gain, pan_gains,
+    AudioInput, Automation, ChannelStrip, Id, InputSource, Instrument, MAX_INSERTS, MAX_RETURNS,
+    Output, PluginSlot, Project, RegionContent, TrackKind, db_to_gain, pan_gains,
 };
 use fnoob_core::time::{Timeline, ticks_per_beat};
 use std::collections::HashMap;
@@ -248,6 +248,7 @@ pub struct AudioTrackPlan {
     pub cursor: usize,
     pub input: AudioInput,
     pub monitor: bool,
+    pub monitor_from: Option<Node>,
     pub record: bool,
     pub left: Vec<f32>,
     pub right: Vec<f32>,
@@ -330,6 +331,7 @@ fn resolve_routing(plan: &mut RenderPlan, project: &Project, plugins: &PluginMap
     let mut edges = Vec::new();
     let mut routes = Vec::new();
     let mut keys = Vec::new();
+    let mut monitors = Vec::new();
     for (id, node) in &nodes {
         let Some(track) = project.track(*id) else {
             continue;
@@ -340,6 +342,16 @@ fn resolve_routing(plan: &mut RenderPlan, project: &Project, plugins: &PluginMap
         {
             edges.push((*node, Node::Audio(j)));
             routes.push((*node, j));
+        }
+        if let Node::Audio(user) = *node
+            && let Some(InputSource::Track(source)) = track.input_from
+            && source != *id
+            && track.frozen.is_none()
+            && project.monitors(track)
+            && let Some(source) = node_of(source)
+        {
+            edges.push((source, *node));
+            monitors.push((user, source));
         }
         for (slot, source) in sidechains(track, plugins) {
             if let Some(source) = node_of(source) {
@@ -356,6 +368,11 @@ fn resolve_routing(plan: &mut RenderPlan, project: &Project, plugins: &PluginMap
                 Node::Track(i) => plan.tracks[i].strip.route = Some(target),
                 Node::Audio(i) => plan.audio_tracks[i].strip.route = Some(target),
             }
+        }
+    }
+    for (user, source) in monitors {
+        if pos(source) < pos(Node::Audio(user)) {
+            plan.audio_tracks[user].monitor_from = Some(source);
         }
     }
     for (user, slot, source) in keys {
@@ -563,7 +580,8 @@ fn audio_track_plans(
                 ),
                 cursor: 0,
                 input: track.audio_input.unwrap_or_default(),
-                monitor: project.monitors(track) && audible,
+                monitor: project.monitors(track) && audible && track.input_from.is_none(),
+                monitor_from: None,
                 record: track.record_enabled,
                 left: vec![0.0; MAX_BLOCK],
                 right: vec![0.0; MAX_BLOCK],
@@ -618,6 +636,7 @@ fn frozen_plan(
         cursor: 0,
         input: AudioInput::default(),
         monitor: false,
+        monitor_from: None,
         record: false,
         left: vec![0.0; MAX_BLOCK],
         right: vec![0.0; MAX_BLOCK],

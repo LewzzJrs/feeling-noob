@@ -146,6 +146,15 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audible<'a> {
         mut audio: Audio,
         events: Events,
     ) -> Result<ProcessStatus, PluginError> {
+        let keyed = f64::from_bits(self.shared.mode.load(Ordering::Relaxed)) >= 4.0;
+        let key = if keyed {
+            audio
+                .input_port(1)
+                .and_then(|port| port.channels().ok()?.into_f32()?.channel(0).map(|c| c[0]))
+                .unwrap_or(-1.0)
+        } else {
+            0.0
+        };
         let mut pair = audio.port_pair(0).ok_or(PluginError::Message("no port"))?;
         let mut channels = pair
             .channels()?
@@ -167,7 +176,11 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audible<'a> {
             for channel in channels.iter_mut() {
                 if let ChannelPair::InputOutput(input, output) = channel {
                     for i in from..to.min(frames) {
-                        output[i] = input[i] * gain + self.level;
+                        output[i] = if keyed {
+                            key
+                        } else {
+                            input[i] * gain + self.level
+                        };
                     }
                 }
             }
@@ -246,11 +259,21 @@ impl PluginStateImpl for Main<'_> {
 }
 
 impl PluginAudioPortsImpl for Main<'_> {
-    fn count(&self, _is_input: bool) -> u32 {
-        1
+    fn count(&self, is_input: bool) -> u32 {
+        1 + u32::from(is_input)
     }
 
-    fn get(&self, index: u32, _is_input: bool, writer: &mut AudioPortInfoWriter) {
+    fn get(&self, index: u32, is_input: bool, writer: &mut AudioPortInfoWriter) {
+        if index == 1 && is_input {
+            writer.set(&AudioPortInfo {
+                id: ClapId::new(1),
+                name: b"sidechain",
+                channel_count: 2,
+                flags: AudioPortFlags::empty(),
+                port_type: Some(AudioPortType::STEREO),
+                in_place_pair: None,
+            });
+        }
         if index == 0 {
             writer.set(&AudioPortInfo {
                 id: ClapId::new(0),

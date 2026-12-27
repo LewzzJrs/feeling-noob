@@ -423,7 +423,7 @@ impl PluginSlot {
     pub fn takes_sidechain(&self) -> bool {
         matches!(
             self.builtin,
-            Some(
+            None | Some(
                 crate::effects::BuiltinEffect::Compressor(_)
                     | crate::effects::BuiltinEffect::Gate(_)
             )
@@ -734,6 +734,12 @@ impl Default for AudioInput {
             channels: 1,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum InputSource {
+    Main,
+    Track(Id),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1109,6 +1115,8 @@ pub struct Track {
     pub output: Output,
     #[serde(default)]
     pub audio_input: Option<AudioInput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_from: Option<InputSource>,
     #[serde(default)]
     pub instrument: Option<Instrument>,
     #[serde(default)]
@@ -1256,6 +1264,9 @@ impl Project {
     }
 
     pub fn monitors(&self, track: &Track) -> bool {
+        if track.input_from == Some(InputSource::Main) {
+            return false;
+        }
         match track.monitor {
             Monitor::In => true,
             Monitor::Auto => track.record_enabled,
@@ -1403,6 +1414,17 @@ impl Project {
             .iter()
             .filter(|t| t.kind == TrackKind::Audio && t.id != track && !self.routes_to(t.id, track))
             .map(|t| t.id)
+            .collect()
+    }
+
+    pub fn input_sources(&self, track: Id) -> Vec<InputSource> {
+        std::iter::once(InputSource::Main)
+            .chain(
+                self.tracks
+                    .iter()
+                    .filter(|t| t.id != track)
+                    .map(|t| InputSource::Track(t.id)),
+            )
             .collect()
     }
 

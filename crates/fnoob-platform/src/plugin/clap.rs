@@ -252,6 +252,7 @@ pub(super) struct ClapPlugin {
     ranges: Vec<Range>,
     parameters: Vec<ParameterInfo>,
     pub latency: u32,
+    pub sidechain: bool,
 }
 
 pub(super) fn instantiate(
@@ -331,6 +332,7 @@ pub(super) fn instantiate(
         steady: 0,
         sample_rate,
         max_block,
+        keyed: false,
     };
     let plugin = ClapPlugin {
         instance: Rc::new(RefCell::new(instance)),
@@ -338,6 +340,7 @@ pub(super) fn instantiate(
         ranges,
         parameters,
         latency,
+        sidechain: input_channels.get(1).is_some_and(|&count| count > 0),
     };
     plugin.idle();
     Ok((plugin, processor))
@@ -514,6 +517,7 @@ pub struct ClapProcessor {
     steady: u64,
     sample_rate: f64,
     max_block: usize,
+    keyed: bool,
 }
 
 impl ClapProcessor {
@@ -576,6 +580,14 @@ impl ClapProcessor {
         self.events.sort();
     }
 
+    pub fn set_key(&mut self, key: Option<(&[f32], &[f32])>, frames: usize) {
+        let frames = frames.min(self.max_block);
+        if let Some(port) = self.inputs.get_mut(1) {
+            super::fill_key(port, key, frames);
+            self.keyed = true;
+        }
+    }
+
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32], transport: &Transport) {
         let frames = left.len().min(right.len()).min(self.max_block);
         if frames == 0 {
@@ -584,7 +596,14 @@ impl ClapProcessor {
         self.collect_events(frames);
         let automated = !self.changes.is_empty();
         self.changes.clear();
+        let keyed = std::mem::take(&mut self.keyed);
         for (index, port) in self.inputs.iter_mut().enumerate() {
+            if index == 1 {
+                if !keyed {
+                    super::fill_bus(port, left, right, frames);
+                }
+                continue;
+            }
             match port.as_mut_slice() {
                 [mono] if index == 0 => {
                     for (i, sample) in mono[..frames].iter_mut().enumerate() {

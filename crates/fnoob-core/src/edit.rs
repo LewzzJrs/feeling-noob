@@ -22,6 +22,7 @@ pub fn add_track(project: &mut Project, kind: TrackKind) -> Id {
         monitor: Default::default(),
         output: Default::default(),
         audio_input: (kind == TrackKind::Audio).then(AudioInput::default),
+        input_from: None,
         instrument: (kind == TrackKind::Instrument).then(Instrument::default),
         strip: ChannelStrip::default(),
         automation: Default::default(),
@@ -399,6 +400,9 @@ pub fn delete_track(project: &mut Project, track_id: Id) -> bool {
         }
         if track.output == crate::model::Output::Track(track_id) {
             track.output = crate::model::Output::Main;
+        }
+        if track.input_from == Some(crate::model::InputSource::Track(track_id)) {
+            track.input_from = None;
         }
         for slot in &mut track.strip.inserts {
             if slot.sidechain == Some(track_id) {
