@@ -53,7 +53,7 @@ impl App {
         }
     }
 
-    fn detail_target(&self) -> Option<Id> {
+    pub(crate) fn detail_target(&self) -> Option<Id> {
         if self.session.open
             && let Some(id) = self
                 .session

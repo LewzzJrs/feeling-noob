@@ -4,6 +4,7 @@ pub mod clip_envelope;
 pub mod edit;
 pub mod effects;
 pub mod fsutil;
+pub mod groove;
 pub mod history;
 pub mod io;
 pub mod keymap;

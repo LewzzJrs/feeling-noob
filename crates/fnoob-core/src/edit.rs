@@ -62,6 +62,7 @@ pub fn flatten_track(project: &mut Project, track: Id) -> Option<Id> {
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
         envelopes,
+        groove: None,
         id,
         name,
         start_tick: 0,
@@ -432,6 +433,7 @@ pub fn add_midi_region(
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
         envelopes: Default::default(),
+        groove: None,
         id,
         name: track.name.clone(),
         start_tick,
@@ -788,6 +790,7 @@ pub fn split_regions_at(project: &mut Project, ids: &[Id], tick: u64) -> Vec<Id>
                 fade_out_curve: 0.0,
                 warp_markers: Vec::new(),
                 envelopes,
+                groove: region.groove,
                 id,
                 name: region.name.clone(),
                 start_tick: tick,
@@ -959,6 +962,7 @@ pub fn add_audio_region(
         fade_out_curve: 0.0,
         warp_markers: Vec::new(),
         envelopes: Default::default(),
+        groove: None,
         id,
         name,
         start_tick,
@@ -1514,7 +1518,7 @@ fn regions<'a>(project: &'a Project, ids: &'a [Id]) -> impl Iterator<Item = &'a 
         .filter(|r| ids.contains(&r.id))
 }
 
-fn regions_mut<'a>(
+pub(crate) fn regions_mut<'a>(
     project: &'a mut Project,
     ids: &'a [Id],
 ) -> impl Iterator<Item = &'a mut Region> {

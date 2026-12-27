@@ -95,9 +95,10 @@ Done in Phase 36: a Generate Notes window with a rhythm generator (hits on the s
 
 Done in Phase 37: clip envelopes for volume, pan, sends and built-in effect parameters, on timeline and Clip Grid clips, drawn in the Clip View. Values are added to the track settings and automation, and follow splitting, trimming, looping, joining and freezing.
 
+Done in Phase 38: grooves. A Groove Pool holds swing presets and grooves extracted from MIDI or audio clips, each with quantize, timing, random and velocity amounts, and one amount for the whole project. A MIDI clip on the timeline or in the Clip Grid plays with its groove until Commit writes it into the notes.
+
 Not started, in rough priority order:
 
-- Groove templates
 - Recording one track's output into another, sidechain for plugins
 - Crossfader and cue output
 - CPU meter per track

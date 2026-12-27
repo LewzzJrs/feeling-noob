@@ -21,9 +21,11 @@ impl App {
                 .flat_map(|t| &t.regions)
                 .find(|r| r.id == *id)
                 .and_then(|region| match &region.content {
-                    RegionContent::Midi { notes } => Some(MidiClip {
+                    RegionContent::Midi { .. } => Some(MidiClip {
                         name: region.name.clone(),
-                        notes: notes.clone(),
+                        notes: fnoob_core::groove::baked(&self.project, region)
+                            .notes()
+                            .to_vec(),
                         length_tick: region.loop_ticks.unwrap_or(region.length_tick),
                         tempo_bpm: None,
                     }),

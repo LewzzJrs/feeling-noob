@@ -147,6 +147,7 @@ pub struct App {
     pub(crate) height_backup: Option<Vec<(Id, f32)>>,
     pub(crate) bar_widths: HashMap<&'static str, f32>,
     pub(crate) quantize_open: bool,
+    pub(crate) groove_open: bool,
     pub(crate) generator: crate::generate::Generator,
     pub(crate) envelopes: crate::envelope_view::EnvelopeView,
     pub(crate) drag: Option<Drag>,
@@ -255,6 +256,7 @@ impl App {
             height_backup: None,
             bar_widths: HashMap::new(),
             quantize_open: false,
+            groove_open: false,
             generator: Default::default(),
             envelopes: Default::default(),
             view: View {
@@ -1534,6 +1536,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Quantize", Command::Quantize);
                 self.menu_item(ui, "Quantize Settings...", Command::QuantizeSettings);
+                self.menu_action(ui, "Extract Groove", Self::extract_selected_groove);
             });
             ui.menu_button("Create", |ui| {
                 self.menu_item(ui, "Insert Audio Track", Command::NewAudioTrack);
@@ -1628,6 +1631,13 @@ impl App {
                 ui.separator();
                 self.menu_toggle(ui, "Browser", self.browser.open, Command::ToggleBrowser);
                 self.menu_toggle(ui, "Mixer", self.mixer_open, Command::ToggleMixer);
+                if ui
+                    .add(egui::Button::selectable(self.groove_open, "Groove Pool"))
+                    .clicked()
+                {
+                    self.groove_open = !self.groove_open;
+                    ui.close();
+                }
                 self.menu_toggle(ui, "In/Out", self.io_open, Command::ToggleInOut);
                 self.menu_toggle(ui, "Sends", self.sends_open, Command::ToggleSends);
                 self.menu_toggle(ui, "Returns", self.returns_visible, Command::ToggleReturns);
@@ -2183,6 +2193,7 @@ impl eframe::App for App {
         self.bounce_windows(&ctx);
         self.midi_map_window(&ctx);
         self.quantize_window(&ctx);
+        self.groove_window(&ctx);
         self.generate_window(&ctx);
         self.plugin_manager(&ctx);
         self.new_tracks_window(&ctx);

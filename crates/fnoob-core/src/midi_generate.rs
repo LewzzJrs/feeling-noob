@@ -6,7 +6,7 @@ pub const SHAPE_POINTS: usize = 16;
 
 pub type ShapePoints = [f32; SHAPE_POINTS];
 
-fn random(seed: u64, index: usize, salt: u64) -> f32 {
+pub(crate) fn random(seed: u64, index: usize, salt: u64) -> f32 {
     let mut x = seed.wrapping_add(salt.wrapping_mul(0xD6E8_FEB8_6659_FD93))
         ^ (index as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     for factor in [0xff51_afd7_ed55_8ccd_u64, 0xc4ce_b9fe_1a85_ec53] {

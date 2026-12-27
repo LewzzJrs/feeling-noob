@@ -760,6 +760,8 @@ pub struct Region {
     pub warp_markers: Vec<WarpMarker>,
     #[serde(default, skip_serializing_if = "Automation::is_empty")]
     pub envelopes: Automation,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groove: Option<Id>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -1186,6 +1188,8 @@ pub struct Project {
     pub scale: crate::scale::Scale,
     #[serde(default)]
     pub quantize: QuantizeSettings,
+    #[serde(default)]
+    pub grooves: crate::groove::GroovePool,
     pub metronome: MetronomeSettings,
     pub snap: Snap,
     pub next_id: Id,
@@ -1280,6 +1284,7 @@ impl Project {
             meter_changes: Vec::new(),
             scale: crate::scale::Scale::default(),
             quantize: QuantizeSettings::default(),
+            grooves: Default::default(),
             metronome: MetronomeSettings {
                 enabled: true,
                 count_in_enabled: false,

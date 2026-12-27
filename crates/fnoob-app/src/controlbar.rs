@@ -147,6 +147,9 @@ impl App {
             if denominator != self.project.time_signature.denominator {
                 self.edit(|p| p.time_signature.denominator = denominator);
             }
+            if !self.project.grooves.templates.is_empty() {
+                self.groove_amount(ui);
+            }
             let (metronome, count_in) = (
                 self.project.metronome.enabled,
                 self.project.metronome.count_in_enabled,

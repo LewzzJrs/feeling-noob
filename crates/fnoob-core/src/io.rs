@@ -227,7 +227,15 @@ pub fn validate(project: &Project) -> Result<(), String> {
     if !(1..=8).contains(&project.metronome.count_in_bars) {
         return Err("count-in must be 1 to 8 bars".into());
     }
+    if !project.grooves.is_valid() {
+        return Err("a groove has invalid settings".into());
+    }
     let mut ids = HashSet::new();
+    for groove in &project.grooves.templates {
+        if !ids.insert(groove.id) {
+            return Err(format!("duplicate id {}", groove.id));
+        }
+    }
     for file in &project.audio_files {
         if !ids.insert(file.id) {
             return Err(format!("duplicate id {}", file.id));

@@ -170,6 +170,21 @@ pub fn consolidate_midi(project: &mut Project, track: Id, start: u64, end: u64) 
         .collect();
     let name = touched.first()?.name.clone();
     let envelopes = crate::clip_envelope::joined(&touched, start, end);
+    let groove = touched[0].groove;
+    let shared = touched.iter().all(|r| r.groove == groove);
+    let baked: Vec<Region> = if shared {
+        Vec::new()
+    } else {
+        touched
+            .iter()
+            .map(|r| crate::groove::baked(project, r))
+            .collect()
+    };
+    let touched = if shared {
+        touched
+    } else {
+        baked.iter().collect()
+    };
     let mut notes = Vec::new();
     for region in &touched {
         if let RegionContent::Midi { notes: inner } = &region.content {
@@ -198,6 +213,7 @@ pub fn consolidate_midi(project: &mut Project, track: Id, start: u64, end: u64) 
         region.name = name;
         region.content = RegionContent::Midi { notes };
         region.envelopes = envelopes;
+        region.groove = groove.filter(|_| shared);
     }
     Some(id)
 }

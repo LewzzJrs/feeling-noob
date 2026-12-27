@@ -554,7 +554,13 @@ fn audio_track_plans(
                 device_automation: device_automation(track, timeline, plugins),
                 keys: Vec::new(),
                 clips,
-                session: Session::build(track, timeline, pool, project.time_signature),
+                session: Session::build(
+                    track,
+                    timeline,
+                    pool,
+                    project.time_signature,
+                    &project.grooves,
+                ),
                 cursor: 0,
                 input: track.audio_input.unwrap_or_default(),
                 monitor: project.monitors(track) && audible,
@@ -720,6 +726,7 @@ fn track_plans(
                     .flat_map(|region| {
                         let span = region.loop_ticks.unwrap_or(region.length_tick).max(1);
                         let passes = region.length_tick.div_ceil(span);
+                        let groove = project.grooves.get(region.groove);
                         (0..passes).flat_map(move |pass| {
                             let offset = pass * span;
                             region
@@ -730,7 +737,10 @@ fn track_plans(
                                         && offset + n.start_tick < region.length_tick
                                 })
                                 .map(move |n| {
-                                    let start = region.start_tick + offset + n.start_tick;
+                                    let origin = region.start_tick + offset;
+                                    let room = span.min(region.length_tick - offset);
+                                    let n = fnoob_core::groove::place(groove, origin, room, n);
+                                    let start = origin + n.start_tick;
                                     let stop = if region.loop_ticks.is_some() {
                                         region.start_tick + offset + span
                                     } else {
@@ -774,7 +784,13 @@ fn track_plans(
                 device_automation: device_automation(track, timeline, plugins),
                 keys: Vec::new(),
                 notes,
-                session: Session::build(track, timeline, pool, project.time_signature),
+                session: Session::build(
+                    track,
+                    timeline,
+                    pool,
+                    project.time_signature,
+                    &project.grooves,
+                ),
                 synth: Synth::for_instrument(track.instrument.as_ref(), timeline.sample_rate, pool),
                 instrument,
                 pending_offs: [NO_OFF; 128],
@@ -966,6 +982,37 @@ mod tests {
         let pitches: Vec<u8> = plan.tracks[0].notes.iter().map(|n| n.pitch).collect();
         assert_eq!(pitches, vec![60, 64, 67]);
         assert!(plan.tracks[0].arp.is_some());
+    }
+
+    #[test]
+    fn grooves_move_planned_notes_on_the_timeline_and_in_the_grid() {
+        use fnoob_core::groove::{Preset, add_preset, assign};
+        let mut p = Project::new("t", 48_000);
+        let track = fnoob_core::edit::add_track(&mut p, TrackKind::Instrument);
+        let region = fnoob_core::edit::add_midi_region(&mut p, track, 960, 960).unwrap();
+        for start_tick in [0, 240] {
+            let note = fnoob_core::model::Note {
+                pitch: 60,
+                velocity: 100,
+                start_tick,
+                length_tick: 100,
+                chance: 100,
+            };
+            fnoob_core::edit::add_note(&mut p, region, note).unwrap();
+        }
+        assert!(fnoob_core::edit::set_region_loop(&mut p, region, Some(480)));
+        let swing = add_preset(&mut p, Preset::SwingSixteenth(66));
+        assign(&mut p, &[region], Some(swing));
+        fnoob_core::session::copy_from_arrangement(&mut p, region, 0).unwrap();
+        let plan = RenderPlan::build(&p, 48_000, &AudioPool::new(), &PluginMap::new());
+        let at = |tick: u64| p.timeline(48_000).tick_to_sample(tick);
+        let track = &plan.tracks[0];
+        let starts: Vec<u64> = track.notes.iter().map(|n| n.start).collect();
+        assert_eq!(starts, [at(960), at(1276), at(1440), at(1756)]);
+        assert_eq!(track.notes[1].end, at(1376));
+        assert_eq!(track.notes[1].velocity, 92);
+        let clip = track.session.slots[0].as_ref().unwrap();
+        assert_eq!(clip.notes[1].start, at(316));
     }
 
     #[test]

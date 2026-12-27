@@ -12,6 +12,7 @@ mod devices;
 mod envelope_view;
 mod files;
 mod generate;
+mod groove;
 mod inspector;
 mod instrument;
 mod keys;

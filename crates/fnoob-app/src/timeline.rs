@@ -233,6 +233,7 @@ pub enum UiAction {
     RenameMarker(Id),
     DeleteMarker(Id),
     ExportMidi(Id),
+    ExtractGroove(Id),
     SetFadeCurve {
         region: Id,
         fade_in: bool,
@@ -1799,6 +1800,10 @@ impl App {
                 actions.push(UiAction::SendToGrid(region.id));
                 ui.close();
             }
+            if ui.button("Extract Groove").clicked() {
+                actions.push(UiAction::ExtractGroove(region.id));
+                ui.close();
+            }
             if matches!(region.content, RegionContent::Midi { .. })
                 && ui.button("Export MIDI Clip...").clicked()
             {
@@ -2615,6 +2620,7 @@ impl App {
                     edit::set_fade_curve(p, region, fade_in, curve);
                 });
             }
+            UiAction::ExtractGroove(region) => self.extract_groove(region),
             UiAction::ExportMidi(region) => {
                 self.selection.regions = vec![region];
                 self.export_midi_clip();

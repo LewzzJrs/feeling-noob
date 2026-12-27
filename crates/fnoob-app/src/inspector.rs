@@ -230,6 +230,7 @@ impl App {
         if !is_midi {
             self.warp_controls(ui, region);
         }
+        self.groove_controls(ui, region);
         let mut start = beats(region.start_tick);
         ui.horizontal(|ui| {
             ui.label("Start (beats)");

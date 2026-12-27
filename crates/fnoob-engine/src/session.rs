@@ -1,5 +1,6 @@
 use crate::audio_data::{AudioData, AudioPool};
 use crate::plan::{ClipWarp, PlannedNote};
+use fnoob_core::groove::{GroovePool, place};
 use fnoob_core::model::{RegionContent, Track};
 use fnoob_core::session::{FollowAction, LaunchMode, SessionClip};
 use fnoob_core::time::Timeline;
@@ -87,6 +88,7 @@ pub fn random(state: &mut u64) -> f32 {
 
 fn clip_plan(
     clip: &SessionClip,
+    grooves: &GroovePool,
     timeline: Timeline,
     pool: &AudioPool,
     ts: fnoob_core::model::TimeSignature,
@@ -98,9 +100,11 @@ fn clip_plan(
     }
     let (notes, audio) = match &region.content {
         RegionContent::Midi { notes } => {
+            let groove = grooves.get(region.groove);
             let mut planned: Vec<PlannedNote> = notes
                 .iter()
                 .filter(|n| n.start_tick < region.length_tick)
+                .map(|n| place(groove, 0, region.length_tick, n))
                 .map(|n| PlannedNote {
                     start: timeline.tick_to_sample(n.start_tick),
                     end: timeline
@@ -158,6 +162,7 @@ impl Session {
         timeline: Timeline,
         pool: &AudioPool,
         ts: fnoob_core::model::TimeSignature,
+        grooves: &GroovePool,
     ) -> Self {
         Self {
             slots: track
@@ -165,7 +170,7 @@ impl Session {
                 .iter()
                 .map(|c| {
                     c.as_ref()
-                        .and_then(|c| clip_plan(c, timeline, pool, ts))
+                        .and_then(|c| clip_plan(c, grooves, timeline, pool, ts))
                         .map(|mut plan| {
                             let notes = std::mem::take(&mut plan.notes);
                             plan.notes = crate::plan::apply_midi_fx(&track.midi_effects, notes);
@@ -655,7 +660,13 @@ mod tests {
         pool.insert(file, Arc::new(data));
         let timeline = project.timeline(48_000);
         let track = project.track(track).unwrap();
-        let session = Session::build(track, timeline, &pool, project.time_signature);
+        let session = Session::build(
+            track,
+            timeline,
+            &pool,
+            project.time_signature,
+            &project.grooves,
+        );
         (session, timeline)
     }
 
