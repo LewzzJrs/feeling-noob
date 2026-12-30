@@ -845,6 +845,23 @@ impl App {
                     }
                 });
             }
+            TrackKind::Instrument if track.midi_out.is_some() => {
+                let mut channel = track.midi_out.as_ref().map_or(1, |m| m.channel + 1);
+                let response = hint(
+                    ui.add(
+                        egui::DragValue::new(&mut channel)
+                            .range(1..=16)
+                            .speed(0.05)
+                            .prefix("MIDI ch "),
+                    ),
+                    "MIDI channel the hardware listens on, from 1 to 16.",
+                );
+                self.live_edit(&response, |p| {
+                    if let Some(out) = p.track_mut(id).and_then(|t| t.midi_out.as_mut()) {
+                        out.channel = channel - 1;
+                    }
+                });
+            }
             TrackKind::Instrument => {
                 let name = track
                     .instrument
@@ -875,6 +892,8 @@ impl App {
             }
         }
         let mut chosen = output;
+        let mut changed = false;
+        let mut midi_out = self.project.track(id).and_then(|t| t.midi_out.clone());
         let name = |output: Output| match output {
             Output::Track(target) => self
                 .project
@@ -893,18 +912,34 @@ impl App {
         }
         let combo = egui::ComboBox::from_id_salt(("io_output", id))
             .width(70.0)
-            .selected_text(name(output))
+            .selected_text(
+                midi_out
+                    .as_ref()
+                    .map_or_else(|| name(output), |m| m.name.clone()),
+            )
+            .truncate()
             .show_ui(ui, |ui| {
                 for option in options {
-                    ui.selectable_value(&mut chosen, option, name(option));
+                    let on = midi_out.is_none() && output == option;
+                    if ui.selectable_label(on, name(option)).clicked() {
+                        chosen = option;
+                        midi_out = None;
+                        changed = true;
+                    }
+                }
+                if kind == TrackKind::Instrument {
+                    changed |= self.midi_out_options(ui, &mut midi_out);
                 }
             });
         hint(
             combo.response,
-            "Output: where this track is sent. Pick an audio track to play this track through it.",
+            "Output: where this track is sent. An audio track plays it through that track; a MIDI port sends its notes to hardware instead of its instrument.",
         );
-        if chosen != output {
-            self.edit_track(id, |t| t.output = chosen);
+        if changed {
+            self.edit_track(id, |t| {
+                t.output = chosen;
+                t.midi_out = midi_out;
+            });
         }
     }
 

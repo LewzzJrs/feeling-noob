@@ -19,6 +19,7 @@ pub struct Settings {
     pub cue_out: usize,
     pub cue_volume_db: f32,
     pub solo_cues: bool,
+    pub midi_out_delay_ms: f32,
 }
 
 pub const MAX_RECENT: usize = 10;
@@ -157,6 +158,7 @@ mod tests {
             cue_out: 0,
             cue_volume_db: -3.0,
             solo_cues: true,
+            midi_out_delay_ms: -3.5,
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);

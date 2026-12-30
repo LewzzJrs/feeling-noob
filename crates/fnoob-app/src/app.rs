@@ -119,6 +119,7 @@ pub struct App {
     devices: Vec<OutputDeviceInfo>,
     pub(crate) midi_inputs: Vec<MidiInputInfo>,
     pub(crate) midi: Option<MidiConnection>,
+    pub(crate) midi_out: crate::midi_out::MidiOutState,
     pub(crate) midi_map: crate::midi_map::MidiMapState,
     pub(crate) live_sent: Option<Option<Id>>,
     pub(crate) take: Option<Take>,
@@ -238,6 +239,7 @@ impl App {
             audio_take: None,
             midi_inputs: Vec::new(),
             midi: None,
+            midi_out: Default::default(),
             midi_map: crate::midi_map::MidiMapState::default(),
             live_sent: None,
             take: None,
@@ -328,6 +330,7 @@ impl App {
         };
         app.refresh_devices();
         app.refresh_midi_inputs();
+        app.refresh_midi_outputs();
         app.refresh_input_devices();
         app.open_device();
         if let Some((output, _)) = &app.audio {
@@ -384,6 +387,7 @@ impl App {
         self.input = None;
         self.capture_plugin_states();
         self.release_engine_plugins();
+        self.close_midi_outputs();
         self.audio = None;
         let (project, pool) = (&self.project, &self.pool);
         match open_output(
@@ -456,12 +460,14 @@ impl App {
     pub(crate) fn sync_plan(&mut self) {
         let rate = self.sample_rate();
         self.sync_plugins();
-        let plan = Box::new(RenderPlan::build(
+        let ports = self.sync_midi_outputs();
+        let mut plan = Box::new(RenderPlan::build(
             &self.project,
             rate,
             &self.pool,
             &self.plugins.map(),
         ));
+        plan.route_midi(&self.project, &ports);
         self.send(EngineCommand::SetPlan(plan));
     }
 
@@ -1922,13 +1928,17 @@ impl App {
                     None => "Not connected".to_owned(),
                 };
                 ui.label(status);
-                midi_refresh = ui.button("Refresh MIDI inputs").clicked();
+                self.midi_out_delay(ui);
+                midi_refresh = ui.button("Refresh MIDI").clicked();
             });
         self.show_settings = open;
         if midi_refresh {
             self.message = None;
             self.refresh_midi_inputs();
             self.connect_midi();
+            self.refresh_midi_outputs();
+            self.close_midi_outputs();
+            self.sync_plan();
         }
         if let Some(choice) = midi_choice
             && choice != self.settings.midi_input
@@ -2237,6 +2247,7 @@ impl eframe::App for App {
             (MIN_PIXELS_PER_TICK..=MAX_PIXELS_PER_TICK).contains(&self.view.pixels_per_tick)
         );
         self.sync_live_track();
+        self.update_midi_out();
         self.update_preview();
         self.tick_autosave(&ctx);
         if self.transport_state() != TransportState::Stopped || self.editor.preview.is_some() {

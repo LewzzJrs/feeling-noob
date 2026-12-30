@@ -1,6 +1,7 @@
 use crate::audio_data::AudioData;
 use crate::effects::BuiltinProcessor;
 use crate::metronome::Metronome;
+use crate::midi_out::{MidiOutEvent, MidiOutQueue};
 use crate::plan::{
     AudioTrackPlan, Inserts, MASTER_METER, MAX_BLOCK, MAX_PLUGINS, METER_SLOTS, NO_OFF, Node,
     RenderPlan, StripPlan, TRACK_METERS, TrackPlan,
@@ -60,6 +61,7 @@ pub enum Command {
     Locate(u64),
     SetPlan(Box<RenderPlan>),
     SetMidiInput(Consumer<MidiEvent>),
+    SetMidiOutput(Option<Producer<MidiOutEvent>>),
     SetLiveTrack(Option<Id>),
     Preview {
         track: Id,
@@ -126,6 +128,7 @@ impl fmt::Debug for Command {
             Self::Locate(p) => write!(f, "Locate({p})"),
             Self::SetPlan(_) => write!(f, "SetPlan"),
             Self::SetMidiInput(_) => write!(f, "SetMidiInput"),
+            Self::SetMidiOutput(out) => write!(f, "SetMidiOutput({})", out.is_some()),
             Self::SetLiveTrack(t) => write!(f, "SetLiveTrack({t:?})"),
             Self::Preview {
                 track,
@@ -153,6 +156,7 @@ impl fmt::Debug for Command {
 pub enum Garbage {
     Plan(Box<RenderPlan>),
     Midi(Consumer<MidiEvent>),
+    MidiOut(Producer<MidiOutEvent>),
     Input(Consumer<f32>),
     Sink(RecordSink),
     Plugin(Box<PluginProcessor>),
@@ -341,6 +345,7 @@ pub struct Processor {
     commands: Consumer<Command>,
     garbage: Producer<Garbage>,
     midi: Option<Consumer<MidiEvent>>,
+    midi_out: MidiOutQueue,
     input: Option<Consumer<f32>>,
     plugins: Vec<Option<EngineSlot>>,
     cue_left: Vec<f32>,
@@ -405,6 +410,7 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         commands: command_rx,
         garbage: garbage_tx,
         midi: None,
+        midi_out: MidiOutQueue::new(sample_rate),
         input: None,
         plugins: (0..MAX_PLUGINS).map(|_| None).collect(),
         cue_left: vec![0.0; MAX_BLOCK],
@@ -498,7 +504,7 @@ impl Processor {
     fn release_scheduled(&mut self) {
         let frame = self.frame;
         for track in &mut self.plan.tracks {
-            release_track(track, &self.plugins, frame);
+            release_track(track, &self.plugins, &mut self.midi_out, frame);
         }
     }
 
@@ -587,7 +593,9 @@ impl Processor {
             for pitch in 0..128u8 {
                 let off = &mut track.pending_offs[usize::from(pitch)];
                 if *off <= position {
-                    if let Some(plugin) = plugin {
+                    if let Some(route) = track.midi_out {
+                        self.midi_out.note(route, frame, pitch, 0, false);
+                    } else if let Some(plugin) = plugin {
                         plugin.note(frame, pitch, 0);
                     }
                     *off = NO_OFF;
@@ -647,12 +655,20 @@ impl Processor {
             let tick = self.plan.timeline.sample_to_tick_f64(self.position as f64);
             self.position = plan.timeline.tick_to_sample_f64(tick).round() as u64;
         }
+        for old in &mut self.plan.tracks {
+            let kept = |t: &TrackPlan| t.id == old.id && t.audible && t.midi_out == old.midi_out;
+            if old.midi_out.is_some() && !plan.tracks.iter().any(kept) {
+                release_track(old, &self.plugins, &mut self.midi_out, 0);
+                release_live(old, &mut self.midi_out, 0);
+            }
+        }
         for track in &mut plan.tracks {
             if track.audible
                 && let Some(old) = self.plan.tracks.iter().find(|t| t.id == track.id)
             {
                 track.synth.take_voices(&old.synth);
-                if old.instrument == track.instrument {
+                if old.instrument == track.instrument && old.midi_out == track.midi_out {
+                    track.live_held = old.live_held;
                     track.pending_offs = old.pending_offs;
                     track.next_off = old.next_off;
                 }
@@ -679,6 +695,7 @@ impl Processor {
         }
         for plan in &mut self.plan.tracks {
             plan.synth.release_live();
+            release_live(plan, &mut self.midi_out, 0);
             if let Some(plugin) = plugin_of(&self.plugins, plan.instrument) {
                 for pitch in 0..128u8 {
                     plugin.note(0, pitch, 0);
@@ -699,6 +716,18 @@ impl Processor {
                         arp.hold(pitch, event.velocity, NO_OFF);
                     } else {
                         arp.release(pitch);
+                    }
+                } else if let Some(route) = plan.midi_out {
+                    let bit = 1u128 << (pitch & 0x7F);
+                    let on = event.velocity > 0 && plan.audible;
+                    if plan.live_held & bit != 0 {
+                        self.midi_out.note(route, self.frame, pitch, 0, true);
+                        plan.live_held &= !bit;
+                    }
+                    if on {
+                        self.midi_out
+                            .note(route, self.frame, pitch, event.velocity, true);
+                        plan.live_held |= bit;
                     }
                 } else if let Some(plugin) = plugin_of(&self.plugins, plan.instrument) {
                     plugin.note(self.frame, pitch, event.velocity);
@@ -730,6 +759,11 @@ impl Processor {
             Command::SetMidiInput(consumer) => {
                 if let Some(old) = self.midi.replace(consumer) {
                     let _ = self.garbage.push(Garbage::Midi(old));
+                }
+            }
+            Command::SetMidiOutput(events) => {
+                if let Some(old) = self.midi_out.replace(events) {
+                    let _ = self.garbage.push(Garbage::MidiOut(old));
                 }
             }
             Command::SetLiveTrack(track) => self.set_live_track(track),
@@ -949,6 +983,7 @@ impl Processor {
                 command,
                 Command::SetPlan(_)
                     | Command::SetMidiInput(_)
+                    | Command::SetMidiOutput(_)
                     | Command::SetAudioInput { .. }
                     | Command::SetRecordSink(_)
                     | Command::InstallPlugin { .. }
@@ -1037,6 +1072,7 @@ impl Processor {
                     trigger(
                         track,
                         &self.plugins,
+                        &mut self.midi_out,
                         frame,
                         note.pitch,
                         note.velocity,
@@ -1050,7 +1086,7 @@ impl Processor {
                 .step(position, quantum, &mut self.rng)
                 .is_some()
             {
-                release_track(track, &self.plugins, frame);
+                release_track(track, &self.plugins, &mut self.midi_out, frame);
             }
             if track.audible && track.session.play.playing.is_some() {
                 loop {
@@ -1066,7 +1102,15 @@ impl Processor {
                     track.session.play.cursor += 1;
                     if note.start == elapsed && passes(note.chance, &mut self.rng) {
                         let end = position + (note.end - note.start);
-                        trigger(track, &self.plugins, frame, note.pitch, note.velocity, end);
+                        trigger(
+                            track,
+                            &self.plugins,
+                            &mut self.midi_out,
+                            frame,
+                            note.pitch,
+                            note.velocity,
+                            end,
+                        );
                     }
                 }
             }
@@ -1075,7 +1119,15 @@ impl Processor {
             if let Some((pitch, velocity, end)) =
                 track.arp.as_mut().and_then(|arp| arp.tick(position))
             {
-                sound(track, &self.plugins, frame, pitch, velocity, end);
+                sound(
+                    track,
+                    &self.plugins,
+                    &mut self.midi_out,
+                    frame,
+                    pitch,
+                    velocity,
+                    end,
+                );
             }
         }
         for track in &mut self.plan.audio_tracks {
@@ -1109,6 +1161,7 @@ impl Processor {
 
     pub fn process(&mut self, out: &mut [f32]) {
         let begin = Instant::now();
+        self.midi_out.begin_block(begin, self.clock);
         self.drain_commands();
         self.frame = 0;
         self.drain_midi();
@@ -1166,6 +1219,7 @@ impl Processor {
 
     fn render(&mut self, out: &mut [f32]) {
         let frames = out.len() / self.channels;
+        self.midi_out.clock = self.clock;
         let start = self.position;
         let started_playing = self.state == TransportState::Playing;
         for f in 0..frames {
@@ -1668,7 +1722,28 @@ fn peak(peaks: &mut [f32], slot: usize, left: f32, right: f32) {
     }
 }
 
-fn release_track(track: &mut TrackPlan, plugins: &[Option<EngineSlot>], frame: usize) {
+fn release_live(track: &mut TrackPlan, midi: &mut MidiOutQueue, frame: usize) {
+    let held = std::mem::take(&mut track.live_held);
+    if let Some(route) = track.midi_out {
+        for pitch in (0..128u8).filter(|p| held & (1 << p) != 0) {
+            midi.note(route, frame, pitch, 0, true);
+        }
+    }
+}
+
+fn release_track(
+    track: &mut TrackPlan,
+    plugins: &[Option<EngineSlot>],
+    midi: &mut MidiOutQueue,
+    frame: usize,
+) {
+    if let Some(route) = track.midi_out {
+        for pitch in 0..128u8 {
+            if track.pending_offs[usize::from(pitch)] != NO_OFF {
+                midi.note(route, frame, pitch, 0, false);
+            }
+        }
+    }
     track.synth.release_scheduled();
     if let Some(arp) = &mut track.arp {
         arp.clear();
@@ -1687,6 +1762,7 @@ fn release_track(track: &mut TrackPlan, plugins: &[Option<EngineSlot>], frame: u
 fn trigger(
     track: &mut TrackPlan,
     plugins: &[Option<EngineSlot>],
+    midi: &mut MidiOutQueue,
     frame: usize,
     pitch: u8,
     velocity: u8,
@@ -1696,17 +1772,28 @@ fn trigger(
         arp.hold(pitch, velocity, end);
         return;
     }
-    sound(track, plugins, frame, pitch, velocity, end);
+    sound(track, plugins, midi, frame, pitch, velocity, end);
 }
 
 fn sound(
     track: &mut TrackPlan,
     plugins: &[Option<EngineSlot>],
+    midi: &mut MidiOutQueue,
     frame: usize,
     pitch: u8,
     velocity: u8,
     end: u64,
 ) {
+    if let Some(route) = track.midi_out {
+        let slot = &mut track.pending_offs[usize::from(pitch.min(127))];
+        if *slot != NO_OFF {
+            midi.note(route, frame, pitch, 0, false);
+        }
+        midi.note(route, frame, pitch, velocity, false);
+        *slot = end;
+        track.next_off = track.next_off.min(end);
+        return;
+    }
     match plugin_of(plugins, track.instrument) {
         Some(plugin) => {
             let slot = &mut track.pending_offs[usize::from(pitch.min(127))];
@@ -2118,6 +2205,94 @@ mod tests {
         render(&mut p, 10);
         assert!(render(&mut p, 500).iter().all(|&s| s == 0.0));
         assert_eq!(h.position(), 0);
+    }
+
+    fn external_project() -> (Project, Id) {
+        let (mut project, track, region) = synth_project();
+        add_note(&mut project, region, note(0, 480));
+        project.track_mut(track).unwrap().midi_out = Some(fnoob_core::model::MidiOut {
+            port: "synth".into(),
+            name: "Synth".into(),
+            channel: 4,
+        });
+        (project, track)
+    }
+
+    fn routed(project: &Project) -> Box<RenderPlan> {
+        let mut plan = plan(project);
+        plan.route_midi(project, &["other".into(), "synth".into()]);
+        plan
+    }
+
+    fn sent(rx: &mut Consumer<MidiOutEvent>) -> Vec<(u8, [u8; 3], bool)> {
+        std::iter::from_fn(|| rx.pop().ok())
+            .map(|e| (e.port, e.message, e.live))
+            .collect()
+    }
+
+    #[test]
+    fn hardware_tracks_send_notes_and_stay_silent() {
+        let (project, _) = external_project();
+        let (mut p, mut h) = create(SR, 1, routed(&project));
+        let (tx, mut rx) = crate::midi_out::midi_out_channel();
+        h.send(Command::SetMidiOutput(Some(tx))).unwrap();
+        h.send(Command::Play).unwrap();
+        assert!(render(&mut p, 100).iter().all(|&s| s == 0.0));
+        assert_eq!(sent(&mut rx), [(1, [0x94, 60, 100], false)]);
+        assert!(render(&mut p, BEAT).iter().all(|&s| s == 0.0));
+        assert_eq!(sent(&mut rx), [(1, [0x84, 60, 0], false)]);
+    }
+
+    #[test]
+    fn hardware_notes_end_on_stop_mute_and_unrouting() {
+        let (project, track) = external_project();
+        let mut muted = project.clone();
+        muted.track_mut(track).unwrap().mute = true;
+        let mut internal = project.clone();
+        internal.track_mut(track).unwrap().midi_out = None;
+        for ending in [
+            Command::Stop,
+            Command::Locate(0),
+            Command::SetPlan(routed(&muted)),
+            Command::SetPlan(routed(&internal)),
+        ] {
+            let (mut p, mut h) = create(SR, 1, routed(&project));
+            let (tx, mut rx) = crate::midi_out::midi_out_channel();
+            h.send(Command::SetMidiOutput(Some(tx))).unwrap();
+            h.send(Command::Play).unwrap();
+            render(&mut p, 100);
+            sent(&mut rx);
+            h.send(Command::SetPlan(routed(&project))).unwrap();
+            render(&mut p, 10);
+            assert_eq!(sent(&mut rx), []);
+            let name = format!("{ending:?}");
+            h.send(ending).unwrap();
+            render(&mut p, 10);
+            assert_eq!(
+                sent(&mut rx).first(),
+                Some(&(1, [0x84, 60, 0], false)),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn live_notes_reach_the_hardware_and_end_when_the_track_changes() {
+        let (project, track) = external_project();
+        let (mut p, mut h) = create(SR, 1, routed(&project));
+        let (tx, mut rx) = crate::midi_out::midi_out_channel();
+        h.send(Command::SetMidiOutput(Some(tx))).unwrap();
+        h.send(Command::SetLiveTrack(Some(track))).unwrap();
+        h.send(Command::LiveNote(MidiEvent {
+            pitch: 72,
+            velocity: 90,
+        }))
+        .unwrap();
+        render(&mut p, 10);
+        assert_eq!(sent(&mut rx), [(1, [0x94, 72, 90], true)]);
+        h.send(Command::SetLiveTrack(None)).unwrap();
+        render(&mut p, 10);
+        assert_eq!(sent(&mut rx), [(1, [0x84, 72, 0], true)]);
     }
 
     #[test]

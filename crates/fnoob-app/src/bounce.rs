@@ -166,6 +166,13 @@ impl App {
             self.message = Some("Group tracks cannot be frozen; freeze their tracks.".into());
             return;
         }
+        if track.midi_out.is_some() {
+            self.message = Some(
+                "This track plays on external hardware. Record the hardware on an audio track instead."
+                    .into(),
+            );
+            return;
+        }
         if self.bounce.is_some() {
             return;
         }

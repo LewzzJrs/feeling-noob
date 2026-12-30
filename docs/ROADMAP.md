@@ -107,9 +107,7 @@ Done in Phase 42: an event list next to the piano roll shows the notes of a MIDI
 
 Done in Phase 43: File > Project Versions keeps named versions of a project in its `versions` folder. A version can be opened again, and the state before that is kept as a version too.
 
-Not started, in rough priority order:
-
-- MIDI output to hardware
+Done in Phase 44: an instrument track can send its notes to a MIDI output port and channel instead of its instrument. Notes are timed to the audio output, with an adjustable delay in Audio and MIDI Settings.
 
 ## 4. Plugins and formats
 

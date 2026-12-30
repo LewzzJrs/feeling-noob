@@ -7,6 +7,7 @@ pub mod device;
 pub mod effects;
 pub mod metronome;
 pub mod midi_in;
+pub mod midi_out;
 pub mod plan;
 pub mod processor;
 pub mod record;

@@ -1,5 +1,6 @@
 use crate::audio_data::{AudioData, AudioPool};
 use crate::clip_mod::{ClipMods, Offsets};
+use crate::midi_out::MidiRoute;
 use crate::session::Session;
 use crate::synth::Synth;
 use fnoob_core::model::{
@@ -39,6 +40,8 @@ pub struct TrackPlan {
     pub synth: Synth,
     pub session: Session,
     pub instrument: Option<usize>,
+    pub midi_out: Option<MidiRoute>,
+    pub live_held: u128,
     pub midi_fx: Vec<fnoob_core::midi_fx::MidiDevice>,
     pub arp: Option<crate::arp::Arp>,
     pub pending_offs: [u64; 128],
@@ -742,7 +745,9 @@ fn track_plans(
         .filter(|(_, t)| t.kind == TrackKind::Instrument && t.frozen.is_none())
         .map(|(index, track)| {
             let instrument = match &track.instrument {
-                Some(Instrument::Vst3(slot)) => plugins.get(&slot.id).copied(),
+                Some(Instrument::Vst3(slot)) if track.midi_out.is_none() => {
+                    plugins.get(&slot.id).copied()
+                }
                 _ => None,
             };
             let audible = project.is_track_audible(track);
@@ -802,6 +807,11 @@ fn track_plans(
                 },
             );
             TrackPlan {
+                midi_out: track.midi_out.as_ref().map(|out| MidiRoute {
+                    port: None,
+                    channel: out.channel,
+                }),
+                live_held: 0,
                 midi_fx: track.midi_effects.clone(),
                 arp,
                 id: track.id,
@@ -832,6 +842,19 @@ fn track_plans(
 }
 
 impl RenderPlan {
+    pub fn route_midi(&mut self, project: &Project, ports: &[String]) {
+        for plan in &mut self.tracks {
+            let port = project
+                .track(plan.id)
+                .and_then(|t| t.midi_out.as_ref())
+                .and_then(|out| ports.iter().position(|p| *p == out.port))
+                .and_then(|index| u8::try_from(index).ok());
+            if let Some(route) = &mut plan.midi_out {
+                route.port = port;
+            }
+        }
+    }
+
     pub fn from_project(project: &Project, sample_rate: u32) -> Self {
         Self::build(project, sample_rate, &AudioPool::new(), &PluginMap::new())
     }

@@ -37,6 +37,7 @@ pub fn add_track(project: &mut Project, kind: TrackKind) -> Id {
         automation_off: false,
         no_stop: Vec::new(),
         midi_effects: Vec::new(),
+        midi_out: None,
     });
     id
 }

@@ -20,6 +20,7 @@ mod keys;
 mod midi;
 mod midi_files;
 mod midi_map;
+mod midi_out;
 mod mixer;
 mod musical;
 mod piano_roll;

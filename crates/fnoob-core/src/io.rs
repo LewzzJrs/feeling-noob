@@ -330,6 +330,9 @@ fn validate_track(project: &Project, track: &Track) -> Result<(), String> {
     {
         return Err(format!("track {} has invalid clip envelopes", track.id));
     }
+    if track.midi_out.as_ref().is_some_and(|out| out.channel > 15) {
+        return Err(format!("track {} has an invalid MIDI channel", track.id));
+    }
     let instrument_ok = match &track.instrument {
         Some(Instrument::BasicSynth(params)) => params.is_valid(),
         Some(Instrument::Sampler(params)) => params.is_valid(),

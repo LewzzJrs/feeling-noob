@@ -134,6 +134,26 @@ fn process_does_not_allocate() {
             }
         }
     }
+    let external = add_track(&mut project, TrackKind::Instrument);
+    let region = add_midi_region(&mut project, external, 0, 3840 * 4).unwrap();
+    for step in 0..64 {
+        add_note(
+            &mut project,
+            region,
+            Note {
+                pitch: 40 + (step % 12) as u8,
+                velocity: 100,
+                start_tick: step * 240,
+                length_tick: 200,
+                chance: 100,
+            },
+        );
+    }
+    project.track_mut(external).unwrap().midi_out = Some(fnoob_core::model::MidiOut {
+        port: "a".into(),
+        name: "A".into(),
+        channel: 0,
+    });
     project.launch_quantize = fnoob_core::session::LaunchQuantize::Sixteenth;
     project.tracks[1].record_enabled = true;
     let mut pool = AudioPool::new();
@@ -176,7 +196,11 @@ fn process_does_not_allocate() {
             denominator: 8,
         },
     );
+    let (hardware_tx, mut hardware_rx) = fnoob_engine::midi_out::midi_out_channel();
+    let mut hardware_plan = RenderPlan::build(&project, 48_000, &pool, &map);
+    hardware_plan.route_midi(&project, &["a".into()]);
     let commands = [
+        Command::SetMidiOutput(Some(hardware_tx)),
         Command::SetMidiInput(midi_rx),
         Command::SetAudioInput {
             samples: input_rx,
@@ -201,7 +225,7 @@ fn process_does_not_allocate() {
         Command::LaunchScene(0),
         Command::LaunchClip { track, slot: 1 },
         Command::Locate(1234),
-        Command::SetPlan(Box::new(RenderPlan::build(&project, 48_000, &pool, &map))),
+        Command::SetPlan(Box::new(hardware_plan)),
     ];
     for command in commands {
         handle.send(command).unwrap();
@@ -236,4 +260,5 @@ fn process_does_not_allocate() {
     assert!(!handle.is_running());
     assert!(handle.pop_recorded().is_some());
     handle.collect_garbage();
+    assert!(hardware_rx.pop().is_ok());
 }

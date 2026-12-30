@@ -766,6 +766,13 @@ impl Default for AudioInput {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiOut {
+    pub port: String,
+    pub name: String,
+    pub channel: u8,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum InputSource {
     Main,
@@ -1174,6 +1181,8 @@ pub struct Track {
     pub no_stop: Vec<usize>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub midi_effects: Vec<crate::midi_fx::MidiDevice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub midi_out: Option<MidiOut>,
 }
 
 impl Track {
