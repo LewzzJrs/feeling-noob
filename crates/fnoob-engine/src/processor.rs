@@ -17,6 +17,7 @@ use rtrb::{Consumer, Producer, PushError, RingBuffer};
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
+use std::time::Instant;
 
 const COMMAND_CAPACITY: usize = 256;
 const GARBAGE_CAPACITY: usize = 64;
@@ -24,6 +25,8 @@ const RECORDED_CAPACITY: usize = 4096;
 const PLAYED_CAPACITY: usize = 4096;
 pub const MIDI_CAPACITY: usize = 1024;
 pub const MAX_INPUT_CHANNELS: usize = 32;
+const LOAD_SAMPLING: u64 = 17;
+const LOAD_SMOOTHING_SECONDS: f64 = 0.5;
 const CENTER_MAKEUP: f32 = std::f32::consts::SQRT_2;
 
 #[derive(Debug, Clone, Copy)]
@@ -189,6 +192,7 @@ struct Shared {
     take_start: AtomicU64,
     overruns: AtomicU64,
     cpu: AtomicU32,
+    loads: Vec<AtomicU32>,
     meters: Box<[AtomicU32]>,
     session: Box<[AtomicU64]>,
 }
@@ -265,6 +269,13 @@ impl EngineHandle {
 
     pub fn cpu_load(&self) -> f32 {
         f32::from_bits(self.shared.cpu.load(Ordering::Relaxed))
+    }
+
+    pub fn channel_load(&self, slot: usize) -> f32 {
+        self.shared
+            .loads
+            .get(slot)
+            .map_or(0.0, |load| f32::from_bits(load.load(Ordering::Relaxed)))
     }
 
     pub fn record_overruns(&self) -> u64 {
@@ -344,6 +355,8 @@ pub struct Processor {
     preview_at: u64,
     frame: usize,
     peaks: [f32; METER_SLOTS * 2],
+    spent: [f32; METER_SLOTS],
+    loads: [f32; METER_SLOTS],
     input_channels: usize,
     input_frame: [f32; MAX_INPUT_CHANNELS],
     sink: Option<RecordSink>,
@@ -384,6 +397,7 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         take_start: AtomicU64::new(NO_TAKE),
         overruns: AtomicU64::new(0),
         cpu: AtomicU32::new(0),
+        loads: (0..METER_SLOTS).map(|_| AtomicU32::new(0)).collect(),
         meters: (0..METER_SLOTS * 2).map(|_| AtomicU32::new(0)).collect(),
         session: (0..TRACK_METERS).map(|_| AtomicU64::new(0)).collect(),
     });
@@ -405,6 +419,8 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         preview_at: 0,
         frame: 0,
         peaks: [0.0; METER_SLOTS * 2],
+        spent: [0.0; METER_SLOTS],
+        loads: [0.0; METER_SLOTS],
         input_channels: 0,
         input_frame: [0.0; MAX_INPUT_CHANNELS],
         sink: None,
@@ -1092,7 +1108,7 @@ impl Processor {
     }
 
     pub fn process(&mut self, out: &mut [f32]) {
-        let begin = std::time::Instant::now();
+        let begin = Instant::now();
         self.drain_commands();
         self.frame = 0;
         self.drain_midi();
@@ -1119,6 +1135,16 @@ impl Processor {
         if budget > 0.0 {
             let load = (begin.elapsed().as_secs_f64() / budget) as f32;
             self.shared.cpu.store(load.to_bits(), Ordering::Relaxed);
+            self.publish_loads(budget);
+        }
+    }
+
+    fn publish_loads(&mut self, budget: f64) {
+        let blend = (budget / LOAD_SMOOTHING_SECONDS).min(1.0) as f32;
+        let channels = self.spent.iter_mut().zip(&mut self.loads);
+        for ((spent, load), cell) in channels.zip(&self.shared.loads) {
+            *load += (std::mem::take(spent) / budget as f32 - *load) * blend;
+            cell.store(load.to_bits(), Ordering::Relaxed);
         }
     }
 }
@@ -1144,6 +1170,7 @@ impl Processor {
         let started_playing = self.state == TransportState::Playing;
         for f in 0..frames {
             self.frame = f;
+            let timed = (self.clock + f as u64).is_multiple_of(LOAD_SAMPLING);
             self.read_input_frame();
             let playing = match self.state {
                 TransportState::Stopped => false,
@@ -1169,6 +1196,7 @@ impl Processor {
             self.click[f] = self.metronome.next_sample();
             for track in &mut self.plan.tracks {
                 if track.audible {
+                    let begin = timed.then(Instant::now);
                     let (left, right) = if track.instrument.is_some() {
                         (0.0, 0.0)
                     } else {
@@ -1176,6 +1204,7 @@ impl Processor {
                     };
                     track.left[f] = left;
                     track.right[f] = right;
+                    spend_sampled(&mut self.spent, track.strip.meter, begin);
                 }
             }
             for index in 0..self.plan.audio_tracks.len() {
@@ -1183,6 +1212,7 @@ impl Processor {
                 if !track.audible {
                     continue;
                 }
+                let begin = timed.then(Instant::now);
                 let (mut left, mut right) = if track.monitor {
                     self.input_pair(track)
                 } else {
@@ -1203,6 +1233,7 @@ impl Processor {
                 let track = &mut self.plan.audio_tracks[index];
                 track.left[f] = left;
                 track.right[f] = right;
+                spend_sampled(&mut self.spent, track.strip.meter, begin);
             }
             if playing && self.recording && self.position == self.plan.record_window.1 {
                 self.recorder.end_held(self.position);
@@ -1238,6 +1269,7 @@ impl Processor {
                     if !self.plan.tracks[index].audible {
                         continue;
                     }
+                    let begin = Instant::now();
                     feed_keys(
                         &mut self.plugins,
                         &self.plan.tracks[index].keys,
@@ -1277,11 +1309,13 @@ impl Processor {
                         let (left, right) = (track.left[f], track.right[f]);
                         self.mix_frame(&strip, left, right, f);
                     }
+                    spend(&mut self.spent, self.plan.tracks[index].strip.meter, begin);
                 }
                 Node::Audio(index) => {
                     if !self.plan.audio_tracks[index].audible {
                         continue;
                     }
+                    let begin = Instant::now();
                     if let Some(source) = self.plan.audio_tracks[index].monitor_from {
                         for f in 0..frames {
                             let (left, right) = self.tap(Tap::Node(source), f);
@@ -1321,6 +1355,11 @@ impl Processor {
                         let (left, right) = (track.left[f], track.right[f]);
                         self.mix_frame(&strip, left, right, f);
                     }
+                    spend(
+                        &mut self.spent,
+                        self.plan.audio_tracks[index].strip.meter,
+                        begin,
+                    );
                 }
             }
         }
@@ -1328,6 +1367,7 @@ impl Processor {
             if !self.plan.groups[index].audible {
                 continue;
             }
+            let begin = Instant::now();
             feed_keys(
                 &mut self.plugins,
                 &self.plan.groups[index].keys,
@@ -1354,9 +1394,11 @@ impl Processor {
                 let (left, right) = (group.left[f], group.right[f]);
                 self.mix_frame(&strip, left, right, f);
             }
+            spend(&mut self.spent, self.plan.groups[index].strip.meter, begin);
         }
         let count = self.plan.returns.len().min(MAX_RETURNS);
         for index in 0..count {
+            let begin = Instant::now();
             run_inserts(
                 &mut self.plugins,
                 &self.plan.returns[index].inserts,
@@ -1364,6 +1406,7 @@ impl Processor {
                 &mut self.return_right[index][..frames],
                 &transport,
             );
+            spend(&mut self.spent, self.plan.returns[index].meter, begin);
         }
         for (f, frame) in out.chunks_exact_mut(self.channels).enumerate() {
             let (mut sum_l, mut sum_r) = (self.main_left[f], self.main_right[f]);
@@ -1600,6 +1643,18 @@ fn feed_keys(
 fn passes(chance: u8, rng: &mut u64) -> bool {
     chance >= fnoob_core::model::FULL_CHANCE
         || crate::session::random(rng) * 100.0 < f32::from(chance)
+}
+
+fn spend(spent: &mut [f32], slot: usize, begin: Instant) {
+    if let Some(total) = spent.get_mut(slot) {
+        *total += begin.elapsed().as_secs_f32();
+    }
+}
+
+fn spend_sampled(spent: &mut [f32], slot: usize, begin: Option<Instant>) {
+    if let (Some(total), Some(begin)) = (spent.get_mut(slot), begin) {
+        *total += begin.elapsed().as_secs_f32() * LOAD_SAMPLING as f32;
+    }
 }
 
 fn peak(peaks: &mut [f32], slot: usize, left: f32, right: f32) {
@@ -2804,6 +2859,45 @@ mod tests {
         p.process(&mut out);
         assert!(out.chunks(4).all(|f| f[0] == 0.0 && f[1] == 0.0));
         assert!(out.chunks(4).any(|f| f[2] != 0.0));
+    }
+
+    #[test]
+    fn load_is_reported_for_each_channel() {
+        let mut project = metronome_only();
+        let busy = add_track(&mut project, TrackKind::Instrument);
+        let muted = add_track(&mut project, TrackKind::Instrument);
+        let region = add_midi_region(&mut project, busy, 0, 1_920_000).unwrap();
+        for pitch in 40..56 {
+            add_note(
+                &mut project,
+                region,
+                Note {
+                    pitch,
+                    velocity: 100,
+                    start_tick: 0,
+                    length_tick: 1_900_000,
+                    chance: 100,
+                },
+            )
+            .unwrap();
+        }
+        project.track_mut(muted).unwrap().mute = true;
+        let (mut p, mut h) = create(SR, 2, plan(&project));
+        h.send(Command::Play).unwrap();
+        let mut out = vec![0.0; 2 * 480];
+        for _ in 0..200 {
+            p.process(&mut out);
+        }
+        assert!(h.channel_load(0) > 0.0);
+        assert_eq!(h.channel_load(1), 0.0);
+        assert_eq!(h.channel_load(METER_SLOTS + 1), 0.0);
+        let busy_load = h.channel_load(0);
+        project.track_mut(busy).unwrap().mute = true;
+        h.send(Command::SetPlan(plan(&project))).unwrap();
+        for _ in 0..400 {
+            p.process(&mut out);
+        }
+        assert!(h.channel_load(0) < busy_load * 0.1);
     }
 
     fn inputs_only(samples: Producer<f32>, inputs: usize) -> RecordSink {

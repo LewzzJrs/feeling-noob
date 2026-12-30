@@ -1958,6 +1958,15 @@ impl App {
                     Color32::from_rgb(20, 60, 120),
                 );
             }
+            if let Some(text) = self.cpu_text(crate::mixer::MixTarget::Track(id)) {
+                ui.painter_at(name_rect.intersect(g.headers)).text(
+                    name_rect.left_top() + Vec2::new(6.0, 21.0),
+                    Align2::LEFT_TOP,
+                    text,
+                    FontId::proportional(11.0),
+                    Color32::from_black_alpha(190),
+                );
+            }
             let takes = self.project.track(id).map_or(0, |t| t.takes.len());
             if takes > 0 {
                 let open = self.takes_open.contains(&id);
@@ -2224,6 +2233,15 @@ impl App {
                 FontId::proportional(12.0),
                 Color32::BLACK,
             );
+            if let Some(text) = self.cpu_text(target) {
+                painter.text(
+                    name_rect.right_center() - Vec2::new(5.0, 0.0),
+                    Align2::RIGHT_CENTER,
+                    text,
+                    FontId::proportional(11.0),
+                    Color32::from_black_alpha(190),
+                );
+            }
             let controls = Rect::from_min_max(
                 Pos2::new(name_rect.right() + 4.0 + IO_WIDTH + 4.0, y + 4.0),
                 Pos2::new(header.right() - 12.0, y + PINNED_ROW - 2.0),

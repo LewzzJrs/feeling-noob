@@ -356,6 +356,18 @@ impl App {
         }
     }
 
+    pub(crate) fn cpu_text(&self, target: MixTarget) -> Option<String> {
+        if !self.track_cpu_open {
+            return None;
+        }
+        let (_, engine) = self.audio.as_ref()?;
+        if target == MixTarget::Master {
+            return None;
+        }
+        let load = engine.channel_load(target.meter(&self.project));
+        Some(format!("CPU {:.1}%", load * 100.0))
+    }
+
     pub(crate) fn mix_buttons(&mut self, ui: &mut Ui, target: MixTarget) {
         let Some(s) = state(&self.project, target) else {
             return;
@@ -611,6 +623,9 @@ impl App {
                         .small()
                         .monospace(),
                 );
+                if let Some(text) = self.cpu_text(target) {
+                    ui.label(RichText::new(text).small().weak());
+                }
                 if let Some(pan) = s.pan {
                     let mut value = pan * 50.0;
                     let response = knob(ui, &mut value, -50.0, 50.0, "Pan");

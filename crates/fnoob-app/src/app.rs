@@ -164,6 +164,7 @@ pub struct App {
     pub(crate) io_open: bool,
     pub(crate) sends_open: bool,
     pub(crate) crossfader_open: bool,
+    pub(crate) track_cpu_open: bool,
     pub(crate) insert_tick: u64,
     pub(crate) time_selection: Option<crate::arrange::TimeSelection>,
     pub(crate) time_drag: Option<(u64, usize)>,
@@ -281,6 +282,7 @@ impl App {
             io_open: true,
             sends_open: true,
             crossfader_open: false,
+            track_cpu_open: false,
             insert_tick: 0,
             time_selection: None,
             time_drag: None,
@@ -1651,6 +1653,14 @@ impl App {
                     .clicked()
                 {
                     self.toggle_crossfader();
+                    ui.close();
+                }
+                if ui
+                    .add(egui::Button::selectable(self.track_cpu_open, "CPU per Track"))
+                    .on_hover_text("Show how much of the audio processing time each track uses.")
+                    .clicked()
+                {
+                    self.track_cpu_open = !self.track_cpu_open;
                     ui.close();
                 }
                 self.menu_toggle(ui, "Returns", self.returns_visible, Command::ToggleReturns);

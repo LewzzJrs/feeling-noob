@@ -101,9 +101,10 @@ Done in Phase 39: an audio track can record another track, a group or Main from 
 
 Done in Phase 40: a crossfader with A and B assignment for tracks, groups and returns, and a cue mode that sends tracks to Cue Out before their fader. The metronome also plays on Cue Out.
 
+Done in Phase 41: View > CPU per Track shows how much of the audio processing time each track, group and return uses.
+
 Not started, in rough priority order:
 
-- CPU meter per track
 - Event list editor, project versions, MIDI output to hardware
 
 ## 4. Plugins and formats
