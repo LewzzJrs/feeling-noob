@@ -105,9 +105,11 @@ Done in Phase 41: View > CPU per Track shows how much of the audio processing ti
 
 Done in Phase 42: an event list next to the piano roll shows the notes of a MIDI clip as rows of position, pitch, velocity, length and chance that can be typed or dragged.
 
+Done in Phase 43: File > Project Versions keeps named versions of a project in its `versions` folder. A version can be opened again, and the state before that is kept as a version too.
+
 Not started, in rough priority order:
 
-- Project versions, MIDI output to hardware
+- MIDI output to hardware
 
 ## 4. Plugins and formats
 

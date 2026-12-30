@@ -28,6 +28,7 @@ mod quantize;
 mod session;
 mod timeline;
 mod ui_kit;
+mod versions;
 mod waveform;
 
 #[cfg(debug_assertions)]

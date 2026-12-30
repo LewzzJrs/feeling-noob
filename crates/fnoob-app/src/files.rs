@@ -3,6 +3,7 @@ use eframe::egui;
 use fnoob_core::io::{self, AUDIO_DIR};
 use fnoob_core::model::Project;
 use fnoob_core::settings::default_settings_path;
+use fnoob_core::versions::{list_versions, load_version};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
@@ -38,15 +39,16 @@ pub fn recovery_dir() -> Option<PathBuf> {
     default_settings_path().map(|p| p.with_file_name("recovery"))
 }
 
-fn ago(when: SystemTime) -> String {
+pub fn ago(when: SystemTime) -> String {
     let secs = SystemTime::now()
         .duration_since(when)
         .map_or(0, |d| d.as_secs());
+    let count = |n: u64, unit: &str| format!("{n} {unit}{} ago", if n == 1 { "" } else { "s" });
     match secs {
         0..=59 => "less than a minute ago".to_owned(),
-        60..=3599 => format!("{} minutes ago", secs / 60),
-        3600..=86_399 => format!("{} hours ago", secs / 3600),
-        _ => format!("{} days ago", secs / 86_400),
+        60..=3599 => count(secs / 60, "minute"),
+        3600..=86_399 => count(secs / 3600, "hour"),
+        _ => count(secs / 86_400, "day"),
     }
 }
 
@@ -71,6 +73,17 @@ pub fn unused_audio(dir: &Path, projects: &[&Project]) -> Vec<String> {
         .collect();
     unused.sort();
     unused
+}
+
+fn version_projects(dir: &Path) -> Result<Vec<Project>, String> {
+    let list = list_versions(dir).map_err(|e| e.to_string())?;
+    if !list.unreadable.is_empty() {
+        return Err(list.unreadable.join(", "));
+    }
+    list.versions
+        .iter()
+        .map(|v| load_version(dir, &v.file).map_err(|e| format!("{}: {e}", v.name)))
+        .collect()
 }
 
 impl App {
@@ -247,7 +260,17 @@ impl App {
             self.message = Some("The project is not saved yet.".into());
             return;
         };
+        let kept = match version_projects(&dir) {
+            Ok(kept) => kept,
+            Err(e) => {
+                self.message = Some(format!(
+                    "Unused audio cannot be found because a version cannot be read: {e}"
+                ));
+                return;
+            }
+        };
         let mut projects: Vec<&Project> = vec![&self.project, &self.saved];
+        projects.extend(&kept);
         projects.extend(self.history.snapshots());
         let unused = unused_audio(&dir, &projects);
         if unused.is_empty() {
@@ -265,7 +288,7 @@ impl App {
         egui::Modal::new(egui::Id::unique("cleanup")).show(ctx, |ui| {
             ui.heading("Unused audio files");
             ui.label(format!(
-                "{} files in audio/ are not used by the project or its undo history. Move them to audio/{UNUSED_DIR}/? Nothing is deleted.",
+                "{} files in audio/ are not used by the project, its versions or its undo history. Move them to audio/{UNUSED_DIR}/? Nothing is deleted.",
                 files.len()
             ));
             egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
@@ -335,5 +358,17 @@ mod tests {
         let now = SystemTime::now();
         assert_eq!(ago(now), "less than a minute ago");
         assert_eq!(ago(now - Duration::from_secs(300)), "5 minutes ago");
+        assert_eq!(ago(now - Duration::from_secs(4000)), "1 hour ago");
+    }
+
+    #[test]
+    fn a_damaged_version_stops_the_search_for_unused_audio() {
+        let dir = std::env::temp_dir().join(format!("fnoob-kept-{}", std::process::id()));
+        let project = Project::new("t", 48_000);
+        fnoob_core::versions::save_version(&dir, &project, "a").unwrap();
+        assert_eq!(version_projects(&dir), Ok(vec![project]));
+        std::fs::write(dir.join("versions/bad.json"), b"{").unwrap();
+        assert_eq!(version_projects(&dir), Err("bad.json".to_owned()));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

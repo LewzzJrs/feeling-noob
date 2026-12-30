@@ -526,6 +526,8 @@ impl App {
     }
 
     pub(crate) fn release_engine_plugins(&mut self) {
+        self.plugins.params.clear();
+        self.plugins.failed.clear();
         let slots: Vec<usize> = self
             .plugins
             .loaded
@@ -547,7 +549,6 @@ impl App {
         for (_, loaded) in self.plugins.loaded.drain() {
             self.plugins.free.push(loaded.engine_slot);
         }
-        self.plugins.failed.clear();
     }
 
     pub(crate) fn open_plugin_editor(&mut self, slot: Id) {

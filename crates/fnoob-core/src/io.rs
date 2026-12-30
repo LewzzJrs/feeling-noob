@@ -67,7 +67,7 @@ pub fn save(dir: &Path, project: &Project) -> Result<(), ProjectError> {
     Ok(())
 }
 
-fn civil_time(time: SystemTime) -> String {
+pub(crate) fn civil_time(time: SystemTime) -> String {
     let secs = time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
     let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     let z = days + 719_468;

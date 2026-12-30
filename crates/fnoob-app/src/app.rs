@@ -151,6 +151,7 @@ pub struct App {
     pub(crate) generator: crate::generate::Generator,
     pub(crate) envelopes: crate::envelope_view::EnvelopeView,
     pub(crate) event_list: crate::event_list::EventList,
+    pub(crate) versions: crate::versions::Versions,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -316,6 +317,7 @@ impl App {
             session: crate::session::SessionUi::default(),
             live_origin: None,
             event_list: Default::default(),
+            versions: Default::default(),
             stopped_tick: 0,
             show_settings: false,
             new_tracks: None,
@@ -1318,6 +1320,7 @@ impl App {
 
     pub(crate) fn replace_project(&mut self, project: Project, dir: Option<PathBuf>) {
         self.send(EngineCommand::Stop);
+        self.release_engine_plugins();
         self.saved = project.clone();
         self.project = project;
         self.plugins.edited = false;
@@ -1486,6 +1489,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Save Project", Command::Save);
                 self.menu_item(ui, "Save Project As...", Command::SaveAs);
+                self.menu_action(ui, "Project Versions...", |app| app.show_versions());
                 self.menu_action(ui, "Save as Template", |app| app.save_as_template());
                 ui.menu_button("Default Set", |ui| {
                     self.menu_action(ui, "Save Current as Default Set", |app| {
@@ -2216,6 +2220,7 @@ impl eframe::App for App {
             });
         self.settings_window(&ctx);
         self.project_settings_window(&ctx);
+        self.versions_window(&ctx);
         self.cleanup_window(&ctx);
         self.recovery_window(&ctx);
         self.marker_rename_window(&ctx);
