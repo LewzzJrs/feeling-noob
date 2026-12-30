@@ -218,7 +218,7 @@ impl App {
         }
     }
 
-    fn note_template(&self) -> (u64, u8) {
+    pub(crate) fn note_template(&self) -> (u64, u8) {
         self.editor
             .template
             .unwrap_or((self.grid_ticks(), DEFAULT_VELOCITY))
@@ -246,7 +246,7 @@ impl App {
         self.detail_devices = false;
     }
 
-    fn preview(&mut self, track: Id, pitch: u8, velocity: u8) {
+    pub(crate) fn preview(&mut self, track: Id, pitch: u8, velocity: u8) {
         self.stop_preview();
         self.send(EngineCommand::Preview {
             track,
@@ -290,6 +290,19 @@ impl App {
         };
         let selected = self.editor.selected.clone();
         let grid = self.grid_ticks();
+        if self.event_list.open {
+            let step = match command {
+                Command::SelectPreviousTrack => Some((-1, false)),
+                Command::SelectNextTrack => Some((1, false)),
+                Command::ExtendUp => Some((-1, true)),
+                Command::ExtendDown => Some((1, true)),
+                _ => None,
+            };
+            if let Some((delta, extend)) = step {
+                self.step_event(region, delta, extend);
+                return true;
+            }
+        }
         match command {
             Command::Delete => {
                 self.edit(|p| {
@@ -397,6 +410,10 @@ impl App {
         };
         self.editor_toolbar(ui, region, track);
         self.editor_tools(ui, region, start, end);
+        if self.event_list.open {
+            self.event_list(ui, region, track, (start, end));
+            return;
+        }
         let rows = self.editor_rows(region);
         self.editor.rows = rows.len();
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
@@ -831,7 +848,15 @@ impl App {
                 Some((t, r)) => (t.name.clone(), r.name.clone()),
                 None => (String::new(), String::new()),
             };
-            ui.label(egui::RichText::new("Piano Roll").strong());
+            for (list, label, text) in [
+                (false, "Piano Roll", "Edit the notes on a grid."),
+                (true, "List", "Edit the notes as a list of numbers."),
+            ] {
+                let response = ui.selectable_label(self.event_list.open == list, label);
+                if crate::ui_kit::hint(response, text).clicked() {
+                    self.event_list.open = list;
+                }
+            }
             ui.label(format!("{track_name}  /  {region_name}"));
             ui.separator();
             let selected = self.editor.selected.clone();
@@ -870,6 +895,9 @@ impl App {
                             fnoob_core::midi_tools::set_chance(notes, &selected, chance);
                         }
                     });
+                }
+                None if self.event_list.open => {
+                    ui.label("Click a number to select a note.");
                 }
                 None => {
                     ui.label("Click to add a note. Right-click a note to delete it.");

@@ -150,6 +150,7 @@ pub struct App {
     pub(crate) groove_open: bool,
     pub(crate) generator: crate::generate::Generator,
     pub(crate) envelopes: crate::envelope_view::EnvelopeView,
+    pub(crate) event_list: crate::event_list::EventList,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -314,6 +315,7 @@ impl App {
             editor_rect: None,
             session: crate::session::SessionUi::default(),
             live_origin: None,
+            event_list: Default::default(),
             stopped_tick: 0,
             show_settings: false,
             new_tracks: None,
@@ -585,6 +587,10 @@ impl App {
         {
             self.commit_live_edit();
         }
+    }
+
+    pub(crate) fn live_editing(&self) -> bool {
+        self.live_origin.is_some()
     }
 
     fn commit_live_edit(&mut self) {

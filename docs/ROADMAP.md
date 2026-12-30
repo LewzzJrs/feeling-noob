@@ -103,9 +103,11 @@ Done in Phase 40: a crossfader with A and B assignment for tracks, groups and re
 
 Done in Phase 41: View > CPU per Track shows how much of the audio processing time each track, group and return uses.
 
+Done in Phase 42: an event list next to the piano roll shows the notes of a MIDI clip as rows of position, pitch, velocity, length and chance that can be typed or dragged.
+
 Not started, in rough priority order:
 
-- Event list editor, project versions, MIDI output to hardware
+- Project versions, MIDI output to hardware
 
 ## 4. Plugins and formats
 

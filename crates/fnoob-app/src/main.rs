@@ -10,6 +10,7 @@ mod controlbar;
 mod detail;
 mod devices;
 mod envelope_view;
+mod event_list;
 mod files;
 mod generate;
 mod groove;

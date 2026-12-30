@@ -316,6 +316,24 @@ impl MeterMap {
         }
     }
 
+    pub fn parse_position(&self, text: &str) -> Option<u64> {
+        let [bar, beat, division, tick] = numbers(text, 1)?;
+        if bar > MAX_TYPED_BARS {
+            return None;
+        }
+        let bar = bar.checked_sub(1)?;
+        let start = self.bar_start(bar);
+        let ts = self.signature_at(start);
+        let beat_len = ticks_per_beat(ts);
+        let inside = beat.checked_sub(1)? * beat_len
+            + division.checked_sub(1)? * DIVISION_TICKS
+            + tick.checked_sub(1)?;
+        let fits = beat <= u64::from(ts.numerator)
+            && (division - 1) * DIVISION_TICKS < beat_len
+            && tick <= DIVISION_TICKS;
+        (fits && inside < ticks_per_bar(ts)).then_some(start + inside)
+    }
+
     pub fn snap_floor(&self, tick: u64, grid: Grid) -> u64 {
         if let Some(bars) = grid.bars() {
             return self.bar_start(self.bar_at(tick).0 / bars * bars);
@@ -353,6 +371,56 @@ impl MeterMap {
         let (_, next_start, _) = self.bar_at(beat);
         (beat, beat == next_start)
     }
+}
+
+const MAX_TYPED_BARS: u64 = 100_000;
+
+fn numbers(text: &str, missing: u64) -> Option<[u64; 4]> {
+    let mut result = [missing; 4];
+    let mut count = 0;
+    for part in text.trim().split(['.', ' ', ':']).filter(|p| !p.is_empty()) {
+        *result.get_mut(count)? = u64::from(part.parse::<u32>().ok()?);
+        count += 1;
+    }
+    (count > 0).then_some(result)
+}
+
+pub fn parse_length(text: &str, ts: TimeSignature) -> Option<u64> {
+    let [bars, beats, divisions, ticks] = numbers(text, 0)?;
+    if bars > MAX_TYPED_BARS {
+        return None;
+    }
+    let total =
+        bars * ticks_per_bar(ts) + beats * ticks_per_beat(ts) + divisions * DIVISION_TICKS + ticks;
+    (total > 0 && total <= u64::from(u32::MAX)).then_some(total)
+}
+
+pub fn parse_note_name(text: &str) -> Option<u8> {
+    let text = text.trim();
+    if let Ok(pitch) = text.parse::<u8>() {
+        return (pitch <= 127).then_some(pitch);
+    }
+    let mut chars = text.chars();
+    let base = match chars.next()?.to_ascii_uppercase() {
+        'C' => 0,
+        'D' => 2,
+        'E' => 4,
+        'F' => 5,
+        'G' => 7,
+        'A' => 9,
+        'B' => 11,
+        _ => return None,
+    };
+    let rest = chars.as_str();
+    let (shift, octave) = match rest.chars().next()? {
+        '#' => (1, &rest[1..]),
+        'b' => (-1, &rest[1..]),
+        _ => (0, rest),
+    };
+    let octave: i32 = octave.parse::<i8>().ok()?.into();
+    u8::try_from((octave + 1) * 12 + base + shift)
+        .ok()
+        .filter(|p| *p <= 127)
 }
 
 pub fn beat_start_sample(beat: u64, samples_per_beat: f64) -> u64 {
@@ -552,5 +620,34 @@ mod tests {
         assert_eq!(Grid::Bar.toggled_triplet(), Grid::Bar);
         assert_eq!(plain.snap_round(7 * bar, Grid::FourBars), 8 * bar);
         assert_eq!(plain.snap_round(5 * bar - 10, Grid::TwoBars), 4 * bar);
+    }
+
+    #[test]
+    fn typed_positions_lengths_and_note_names_are_read() {
+        let ts = TimeSignature {
+            numerator: 4,
+            denominator: 4,
+        };
+        let map = MeterMap::new(ts);
+        assert_eq!(map.parse_position("2"), Some(3840));
+        assert_eq!(map.parse_position(" 2.3 "), Some(3840 + 1920));
+        assert_eq!(map.parse_position("1.1.2.1"), Some(240));
+        assert_eq!(map.parse_position("1 2 1 11"), Some(970));
+        for wrong in ["", "0", "1.5", "1.1.5", "1.1.1.241", "x", "1.1.1.1.1", "-2"] {
+            assert_eq!(map.parse_position(wrong), None, "{wrong}");
+        }
+        assert_eq!(parse_length("1", ts), Some(3840));
+        assert_eq!(parse_length("0.1", ts), Some(960));
+        assert_eq!(parse_length("0.0.2.5", ts), Some(485));
+        assert_eq!(parse_length("0.0", ts), None);
+        assert_eq!(parse_length("99999999", ts), None);
+        assert_eq!(parse_note_name("c4"), Some(60));
+        assert_eq!(parse_note_name("Db4"), Some(61));
+        assert_eq!(parse_note_name("B-1"), Some(11));
+        assert_eq!(parse_note_name("G9"), Some(127));
+        assert_eq!(parse_note_name("72"), Some(72));
+        for wrong in ["G#9", "128", "H2", "C", "Cb-1", "é4", "Cé"] {
+            assert_eq!(parse_note_name(wrong), None, "{wrong}");
+        }
     }
 }
