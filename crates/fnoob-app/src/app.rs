@@ -153,6 +153,7 @@ pub struct App {
     pub(crate) envelopes: crate::envelope_view::EnvelopeView,
     pub(crate) event_list: crate::event_list::EventList,
     pub(crate) versions: crate::versions::Versions,
+    pub(crate) exchange: crate::dawproject::Exchange,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -320,6 +321,7 @@ impl App {
             live_origin: None,
             event_list: Default::default(),
             versions: Default::default(),
+            exchange: Default::default(),
             stopped_tick: 0,
             show_settings: false,
             new_tracks: None,
@@ -1489,6 +1491,7 @@ impl App {
                 ui.separator();
                 self.menu_action(ui, "Import Audio File...", |app| app.import_audio());
                 self.menu_action(ui, "Import MIDI File...", |app| app.import_midi());
+                self.menu_action(ui, "Import DAWproject...", |app| app.import_dawproject());
                 self.menu_action(ui, "Move Unused Audio Files...", |app| {
                     app.find_unused_audio()
                 });
@@ -1508,6 +1511,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Export Audio...", Command::Bounce);
                 self.menu_item(ui, "Export MIDI Clip...", Command::ExportMidiClip);
+                self.menu_action(ui, "Export DAWproject...", |app| app.export_dawproject());
                 ui.separator();
                 self.menu_action(ui, "Project Settings...", |app| {
                     app.show_project_settings = true
@@ -2146,6 +2150,7 @@ impl App {
         self.poll_session_take();
         self.poll_audio_take();
         self.poll_plugins();
+        self.poll_exchange();
         if self.audio.is_none() {
             return;
         }
@@ -2231,6 +2236,7 @@ impl eframe::App for App {
         self.settings_window(&ctx);
         self.project_settings_window(&ctx);
         self.versions_window(&ctx);
+        self.exchange_window(&ctx);
         self.cleanup_window(&ctx);
         self.recovery_window(&ctx);
         self.marker_rename_window(&ctx);
@@ -2252,7 +2258,7 @@ impl eframe::App for App {
         self.tick_autosave(&ctx);
         if self.transport_state() != TransportState::Stopped || self.editor.preview.is_some() {
             ctx.request_repaint_after(Duration::from_millis(16));
-        } else if self.audio.is_some() {
+        } else if self.audio.is_some() || self.exchange.is_busy() {
             ctx.request_repaint_after(Duration::from_millis(50));
         }
     }

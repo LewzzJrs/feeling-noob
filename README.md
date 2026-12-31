@@ -16,6 +16,7 @@ The first usable version aims to cover the basics of recording and arranging:
 - MIDI and audio recording
 - Project save/load with backups and autosave
 - Export to WAV
+- DAWproject import and export
 - Keyboard-driven workflow
 
 The full plan is in [SPEC.md](SPEC.md). Features planned for later are in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -85,6 +86,7 @@ cargo test --workspace -- --ignored --nocapture
 | `crates/fnoob-core` | Project model, editing, undo, project files, keymap, settings, time math. No audio or UI code. |
 | `crates/fnoob-engine` | Audio engine: render plan, transport, loop, count-in, metronome, Basic Synth, MIDI input, audio clips, audio input and recording to WAV, audio devices. |
 | `crates/fnoob-platform` | VST3 and CLAP hosting: loading plugin files, processing, state, editor windows. The only crate with `unsafe` code. |
+| `crates/fnoob-dawproject` | Reads and writes the open DAWproject exchange format. |
 | `crates/fnoob-scan` | `fnoob-scan.exe`: reads one plugin file in its own process, so a broken plugin cannot crash the app. |
 | `crates/fnoob-app` | The desktop app (egui). |
 

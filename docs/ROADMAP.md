@@ -109,9 +109,11 @@ Done in Phase 43: File > Project Versions keeps named versions of a project in i
 
 Done in Phase 44: an instrument track can send its notes to a MIDI output port and channel instead of its instrument. Notes are timed to the audio output, with an adjustable delay in Audio and MIDI Settings.
 
+Done in Phase 45: File > Export DAWproject and Import DAWproject exchange projects with other programs through the open `.dawproject` format: tracks, groups, returns, clips, loops, fades, warping, automation, tempo, time signatures, markers, Clip Grid clips and plugin settings. Parts that cannot be carried over are listed after each import or export.
+
 ## 4. Plugins and formats
 
-- DAWproject import/export
+Nothing open.
 
 ## 5. Platform and release
 

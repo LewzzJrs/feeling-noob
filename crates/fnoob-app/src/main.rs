@@ -7,6 +7,7 @@ mod bounce;
 mod browser;
 mod chain;
 mod controlbar;
+mod dawproject;
 mod detail;
 mod devices;
 mod envelope_view;
