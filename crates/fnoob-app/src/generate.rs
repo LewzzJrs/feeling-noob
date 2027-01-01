@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::piano_roll::note_name;
 use eframe::egui::{self, Color32, Pos2, Sense, Stroke, Ui, vec2};
 use fnoob_core::edit;
@@ -78,7 +79,7 @@ fn pitch_field(ui: &mut Ui, value: &mut u8, prefix: &str) {
         egui::DragValue::new(value)
             .range(0..=127)
             .speed(0.2)
-            .prefix(prefix)
+            .prefix(tr(prefix))
             .custom_formatter(|v, _| note_name(v as u8))
             .custom_parser(|text| {
                 let text = text.trim();
@@ -91,12 +92,16 @@ fn pitch_field(ui: &mut Ui, value: &mut u8, prefix: &str) {
 }
 
 fn percent(ui: &mut Ui, value: &mut u8, text: &str, info: &str) {
-    ui.add(egui::Slider::new(value, 0..=100).suffix(" %").text(text))
-        .on_hover_text(info);
+    ui.add(
+        egui::Slider::new(value, 0..=100)
+            .suffix(" %")
+            .text(tr(text)),
+    )
+    .on_hover_text(tr(info));
 }
 
 fn velocity(ui: &mut Ui, value: &mut u8, text: &str) {
-    ui.add(egui::Slider::new(value, 1..=127).text(text));
+    ui.add(egui::Slider::new(value, 1..=127).text(tr(text)));
 }
 
 fn rhythm_controls(ui: &mut Ui, rhythm: &mut Rhythm) {
@@ -106,15 +111,17 @@ fn rhythm_controls(ui: &mut Ui, rhythm: &mut Rhythm) {
             egui::DragValue::new(&mut rhythm.steps)
                 .range(1..=generate::MAX_STEPS)
                 .speed(0.1)
-                .suffix(" steps"),
+                .suffix(tr(" steps")),
         );
         ui.add(
             egui::DragValue::new(&mut rhythm.accent_every)
                 .range(0..=generate::MAX_STEPS)
                 .speed(0.1)
-                .prefix("accent every "),
+                .prefix(tr("accent every ")),
         )
-        .on_hover_text("Every how many steps a hit is accented. 0 turns accents off.");
+        .on_hover_text(tr(
+            "Every how many steps a hit is accented. 0 turns accents off.",
+        ));
     });
     rhythm.hits = rhythm.hits.min(rhythm.steps);
     let pattern =
@@ -135,8 +142,8 @@ fn rhythm_controls(ui: &mut Ui, rhythm: &mut Rhythm) {
         };
         ui.painter().rect_filled(cell, 2.0, color);
     }
-    ui.add(egui::Slider::new(&mut rhythm.hits, 0..=rhythm.steps).text("Hits"))
-        .on_hover_text("How many steps play. Strong steps fill first.");
+    ui.add(egui::Slider::new(&mut rhythm.hits, 0..=rhythm.steps).text(tr("Hits")))
+        .on_hover_text(tr("How many steps play. Strong steps fill first."));
     percent(
         ui,
         &mut rhythm.variation,
@@ -221,15 +228,17 @@ fn shape_controls(ui: &mut Ui, shape: &mut Shape, in_key: &mut bool, key: &str) 
     });
     draw_shape(ui, shape);
     ui.label(
-        egui::RichText::new("Draw the melody line. Left is the clip start, up is higher.")
-            .small()
-            .weak(),
+        egui::RichText::new(tr(
+            "Draw the melody line. Left is the clip start, up is higher.",
+        ))
+        .small()
+        .weak(),
     );
     ui.horizontal(|ui| {
         pitch_field(ui, &mut shape.low, "Low ");
         pitch_field(ui, &mut shape.high, "High ");
-        ui.checkbox(in_key, format!("In {key}"))
-            .on_hover_text("Use only notes of the song key");
+        ui.checkbox(in_key, trf!("In {key}"))
+            .on_hover_text(tr("Use only notes of the song key"));
     });
     percent(
         ui,
@@ -272,7 +281,7 @@ impl App {
         let key = self.project.scale.label();
         let mut open = true;
         let mut run = false;
-        egui::Window::new("Generate Notes")
+        egui::Window::new(tr("Generate Notes"))
             .open(&mut open)
             .default_pos([520.0, 160.0])
             .resizable(false)
@@ -280,18 +289,18 @@ impl App {
             .show(ctx, |ui| {
                 let state = &mut self.generator;
                 match &target {
-                    Some((_, name, _)) => ui.label(format!("Clip: {name}")),
-                    None => ui.label("Open a MIDI clip to generate notes in it."),
+                    Some((_, name, _)) => ui.label(trf!("Clip: {name}")),
+                    None => ui.label(tr("Open a MIDI clip to generate notes in it.")),
                 };
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut state.tab, Tab::Rhythm, "Rhythm");
-                    ui.selectable_value(&mut state.tab, Tab::Shape, "Shape");
+                    ui.selectable_value(&mut state.tab, Tab::Rhythm, tr("Rhythm"));
+                    ui.selectable_value(&mut state.tab, Tab::Shape, tr("Shape"));
                     ui.separator();
-                    egui::ComboBox::from_label("Step")
-                        .selected_text(state.grid.label())
+                    egui::ComboBox::from_label(tr("Step"))
+                        .selected_text(tr(state.grid.label()))
                         .show_ui(ui, |ui| {
                             for option in Grid::ALL.into_iter().chain(Grid::TRIPLETS) {
-                                ui.selectable_value(&mut state.grid, option, option.label());
+                                ui.selectable_value(&mut state.grid, option, tr(option.label()));
                             }
                         });
                 });
@@ -302,20 +311,20 @@ impl App {
                 }
                 ui.separator();
                 let info = match state.tab {
-                    Tab::Rhythm => format!(
+                    Tab::Rhythm => trf!(
                         "Replaces the {} notes in the clip. Other notes stay.",
                         note_name(state.rhythm.pitch)
                     ),
-                    Tab::Shape => "Replaces all notes in the clip.".to_owned(),
+                    Tab::Shape => tr("Replaces all notes in the clip.").to_owned(),
                 };
                 ui.label(egui::RichText::new(info).small().weak());
                 ui.add_enabled_ui(target.is_some(), |ui| {
                     ui.horizontal(|ui| {
-                        run |= ui.button("Generate").clicked();
+                        run |= ui.button(tr("Generate")).clicked();
                         if ui
-                            .add_enabled(state.has_dice(), egui::Button::new("New Variation"))
-                            .on_hover_text("Roll the dice again with the same settings")
-                            .on_disabled_hover_text("These settings leave nothing to chance")
+                            .add_enabled(state.has_dice(), egui::Button::new(tr("New Variation")))
+                            .on_hover_text(tr("Roll the dice again with the same settings"))
+                            .on_disabled_hover_text(tr("These settings leave nothing to chance"))
                             .clicked()
                         {
                             let seed = match state.tab {

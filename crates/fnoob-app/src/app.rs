@@ -1,4 +1,5 @@
 use crate::keys::take_commands;
+use crate::lang::{tr, trf};
 use crate::midi::Take;
 use crate::piano_roll::Editor;
 use crate::timeline::{MAX_PIXELS_PER_TICK, MIN_PIXELS_PER_TICK};
@@ -9,7 +10,8 @@ use fnoob_core::io::{self, PROJECT_EXTENSION, PROJECT_FILE};
 use fnoob_core::keymap::{Command, shortcut_label};
 use fnoob_core::model::{AutomationParam, Id, Project, Region, Track, TrackKind};
 use fnoob_core::settings::{
-    BUFFER_SIZES, InputChoice, MidiInputChoice, RecordFormat, Settings, default_settings_path,
+    BUFFER_SIZES, InputChoice, Language, MidiInputChoice, RecordFormat, Settings,
+    default_settings_path,
 };
 use fnoob_core::time::{Timeline, grid_ticks, ticks_per_bar};
 use fnoob_engine::audio_data::AudioPool;
@@ -224,6 +226,7 @@ impl App {
                 Settings::default()
             }
         };
+        crate::lang::set_language(settings.language);
         let project = crate::browser::starting_project(DEFAULT_SAMPLE_RATE);
         let (plugins, plugin_problem) = crate::plugins::PluginHost::new();
         if plugin_problem.is_some() {
@@ -1353,7 +1356,7 @@ impl App {
 
     fn open(&mut self) {
         let Some(dir) = rfd::FileDialog::new()
-            .set_title("Open project folder (.fnoob)")
+            .set_title(tr("Open project folder (.fnoob)"))
             .pick_folder()
         else {
             return;
@@ -1389,7 +1392,7 @@ impl App {
 
     pub(crate) fn save_as(&mut self) -> bool {
         let Some(path) = rfd::FileDialog::new()
-            .set_title("Save project as")
+            .set_title(tr("Save project as"))
             .set_file_name(format!("{}.{PROJECT_EXTENSION}", self.project.name))
             .save_file()
         else {
@@ -1443,7 +1446,7 @@ impl App {
     }
 
     fn menu_item(&mut self, ui: &mut egui::Ui, text: &str, command: Command) {
-        let mut button = egui::Button::new(text);
+        let mut button = egui::Button::new(tr(text));
         if let Some(label) = shortcut_label(command) {
             button = button.shortcut_text(label);
         }
@@ -1454,7 +1457,7 @@ impl App {
     }
 
     fn menu_toggle(&mut self, ui: &mut egui::Ui, text: &str, on: bool, command: Command) {
-        let mut button = egui::Button::selectable(on, text);
+        let mut button = egui::Button::selectable(on, tr(text));
         if let Some(label) = shortcut_label(command) {
             button = button.shortcut_text(label);
         }
@@ -1465,7 +1468,7 @@ impl App {
     }
 
     fn menu_action(&mut self, ui: &mut egui::Ui, text: &str, action: impl FnOnce(&mut Self)) {
-        if ui.button(text).clicked() {
+        if ui.button(tr(text)).clicked() {
             action(self);
             ui.close();
         }
@@ -1473,12 +1476,12 @@ impl App {
 
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| {
+            ui.menu_button(tr("File"), |ui| {
                 self.menu_item(ui, "New Project", Command::NewProject);
                 self.menu_item(ui, "Open Project...", Command::Open);
                 let recent = self.settings.recent_projects.clone();
                 ui.add_enabled_ui(!recent.is_empty(), |ui| {
-                    ui.menu_button("Open Recent Project", |ui| {
+                    ui.menu_button(tr("Open Recent Project"), |ui| {
                         for path in recent {
                             let exists = Path::new(&path).join(PROJECT_FILE).is_file();
                             if ui.add_enabled(exists, egui::Button::new(&path)).clicked() {
@@ -1500,7 +1503,7 @@ impl App {
                 self.menu_item(ui, "Save Project As...", Command::SaveAs);
                 self.menu_action(ui, "Project Versions...", |app| app.show_versions());
                 self.menu_action(ui, "Save as Template", |app| app.save_as_template());
-                ui.menu_button("Default Set", |ui| {
+                ui.menu_button(tr("Default Set"), |ui| {
                     self.menu_action(ui, "Save Current as Default Set", |app| {
                         app.save_as_default_set()
                     });
@@ -1519,7 +1522,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Quit", Command::Quit);
             });
-            ui.menu_button("Edit", |ui| {
+            ui.menu_button(tr("Edit"), |ui| {
                 self.menu_item(ui, "Undo", Command::Undo);
                 self.menu_item(ui, "Redo", Command::Redo);
                 ui.separator();
@@ -1562,16 +1565,16 @@ impl App {
                 self.menu_item(ui, "Quantize Settings...", Command::QuantizeSettings);
                 self.menu_action(ui, "Extract Groove", Self::extract_selected_groove);
             });
-            ui.menu_button("Create", |ui| {
+            ui.menu_button(tr("Create"), |ui| {
                 self.menu_item(ui, "Insert Audio Track", Command::NewAudioTrack);
                 self.menu_item(ui, "Insert MIDI Track", Command::NewMidiTrack);
                 self.menu_item(ui, "Insert Return Track", Command::NewReturnTrack);
                 self.menu_item(ui, "Insert Several Tracks...", Command::NewTracks);
                 ui.separator();
                 let insert = if self.session.open {
-                    "Insert Scene"
+                    tr("Insert Scene")
                 } else {
-                    "Insert Silence"
+                    tr("Insert Silence")
                 };
                 self.menu_item(ui, insert, Command::InsertScene);
                 self.menu_item(ui, "Capture and Insert Scene", Command::CaptureScene);
@@ -1583,7 +1586,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Add Locator", Command::AddMarker);
             });
-            ui.menu_button("Playback", |ui| {
+            ui.menu_button(tr("Playback"), |ui| {
                 self.menu_item(ui, "Play / Stop", Command::PlayStop);
                 self.menu_item(ui, "Continue Playback", Command::ContinuePlay);
                 self.menu_item(ui, "Play From Insert Marker", Command::PlayFromInsert);
@@ -1598,14 +1601,14 @@ impl App {
                 self.menu_item(ui, "Record to Clip Grid", Command::SessionRecord);
                 let punch = self.project.punch;
                 if ui
-                    .add(egui::Button::selectable(punch.punch_in, "Punch In"))
+                    .add(egui::Button::selectable(punch.punch_in, tr("Punch In")))
                     .clicked()
                 {
                     self.edit(|p| p.punch.punch_in = !p.punch.punch_in);
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::selectable(punch.punch_out, "Punch Out"))
+                    .add(egui::Button::selectable(punch.punch_out, tr("Punch Out")))
                     .clicked()
                 {
                     self.edit(|p| p.punch.punch_out = !p.punch.punch_out);
@@ -1629,7 +1632,7 @@ impl App {
                 ui.separator();
                 self.menu_item(ui, "Back to Timeline", Command::BackToArrangement);
             });
-            ui.menu_button("View", |ui| {
+            ui.menu_button(tr("View"), |ui| {
                 self.menu_item(ui, "Toggle Timeline / Clip Grid", Command::ToggleClipGrid);
                 ui.separator();
                 self.menu_toggle(ui, "Clip View", self.editor.open, Command::ShowClipView);
@@ -1656,7 +1659,7 @@ impl App {
                 self.menu_toggle(ui, "Browser", self.browser.open, Command::ToggleBrowser);
                 self.menu_toggle(ui, "Mixer", self.mixer_open, Command::ToggleMixer);
                 if ui
-                    .add(egui::Button::selectable(self.groove_open, "Groove Pool"))
+                    .add(egui::Button::selectable(self.groove_open, tr("Groove Pool")))
                     .clicked()
                 {
                     self.groove_open = !self.groove_open;
@@ -1667,17 +1670,17 @@ impl App {
                 if ui
                     .add(egui::Button::selectable(
                         self.crossfader_visible(),
-                        "Crossfader",
+                        tr("Crossfader"),
                     ))
-                    .on_hover_text("Show the crossfader and the A and B buttons in the mixer of the Clip Grid.")
+                    .on_hover_text(tr("Show the crossfader and the A and B buttons in the mixer of the Clip Grid."))
                     .clicked()
                 {
                     self.toggle_crossfader();
                     ui.close();
                 }
                 if ui
-                    .add(egui::Button::selectable(self.track_cpu_open, "CPU per Track"))
-                    .on_hover_text("Show how much of the audio processing time each track uses.")
+                    .add(egui::Button::selectable(self.track_cpu_open, tr("CPU per Track")))
+                    .on_hover_text(tr("Show how much of the audio processing time each track uses."))
                     .clicked()
                 {
                     self.track_cpu_open = !self.track_cpu_open;
@@ -1699,7 +1702,7 @@ impl App {
                 self.menu_item(ui, "Fit Song", Command::FitSong);
                 self.menu_toggle(ui, "Follow", self.view.follow, Command::ToggleFollow);
             });
-            ui.menu_button("Navigate", |ui| {
+            ui.menu_button(tr("Navigate"), |ui| {
                 self.menu_action(ui, "Timeline", |app| app.session.open = false);
                 self.menu_action(ui, "Clip Grid", |app| app.session.open = true);
                 self.menu_item(ui, "Clip View", Command::ShowClipView);
@@ -1712,14 +1715,14 @@ impl App {
                 self.menu_item(ui, "Previous Locator", Command::PreviousMarker);
                 self.menu_item(ui, "Next Locator", Command::NextMarker);
             });
-            ui.menu_button("Options", |ui| {
+            ui.menu_button(tr("Options"), |ui| {
                 let crossfade = self.project.crossfade_overlaps;
                 if ui
                     .add(egui::Button::selectable(
                         crossfade,
-                        "Crossfade Overlapping Clips",
+                        tr("Crossfade Overlapping Clips"),
                     ))
-                    .on_hover_text("Where audio clips on a track overlap, fade one into the other")
+                    .on_hover_text(tr("Where audio clips on a track overlap, fade one into the other"))
                     .clicked()
                 {
                     self.edit(|p| p.crossfade_overlaps = !crossfade);
@@ -1733,7 +1736,7 @@ impl App {
                 );
                 let scale = self.project.scale.enabled;
                 if ui
-                    .add(egui::Button::selectable(scale, "Highlight Scales"))
+                    .add(egui::Button::selectable(scale, tr("Highlight Scales")))
                     .clicked()
                 {
                     self.edit(|p| p.scale.enabled = !scale);
@@ -1760,7 +1763,7 @@ impl App {
                 if ui
                     .add(egui::Button::selectable(
                         overdub,
-                        "MIDI Arrangement Overdub",
+                        tr("MIDI Arrangement Overdub"),
                     ))
                     .clicked()
                 {
@@ -1770,6 +1773,20 @@ impl App {
                 ui.separator();
                 self.menu_action(ui, "Plugin Manager...", |app| {
                     app.plugins.show_manager = true
+                });
+                ui.menu_button(tr("Language"), |ui| {
+                    for language in Language::ALL {
+                        let on = self.settings.language == language;
+                        if ui
+                            .add(egui::Button::selectable(on, language.label()))
+                            .clicked()
+                        {
+                            self.settings.language = language;
+                            crate::lang::set_language(language);
+                            self.save_settings();
+                            ui.close();
+                        }
+                    }
                 });
                 self.menu_item(ui, "Audio and MIDI Settings...", Command::OpenSettings);
             });
@@ -1786,18 +1803,18 @@ impl App {
         let mut input_choice = None;
         let mut buffer_choice = None;
         let mut format_choice = None;
-        egui::Window::new("Audio and MIDI Settings")
+        egui::Window::new(tr("Audio and MIDI Settings"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
-                ui.label("Output device");
+                ui.label(tr("Output device"));
                 let current = self.settings.output_device.as_deref();
                 let selected = current
                     .and_then(|id| self.devices.iter().find(|d| d.id == id))
                     .map_or_else(
                         || {
                             current
-                                .map_or("System default".to_owned(), |id| format!("Missing: {id}"))
+                                .map_or(tr("System default").to_owned(), |id| trf!("Missing: {id}"))
                         },
                         |d| d.name.clone(),
                     );
@@ -1806,7 +1823,7 @@ impl App {
                     .width(320.0)
                     .show_ui(ui, |ui| {
                         if ui
-                            .selectable_label(current.is_none(), "System default")
+                            .selectable_label(current.is_none(), tr("System default"))
                             .clicked()
                         {
                             chosen = Some(None);
@@ -1818,24 +1835,24 @@ impl App {
                             }
                         }
                     });
-                ui.label("Input device");
+                ui.label(tr("Input device"));
                 let input = &self.settings.input_device;
                 let selected = match input {
-                    InputChoice::SystemDefault => "System default".to_owned(),
-                    InputChoice::Off => "Off".to_owned(),
+                    InputChoice::SystemDefault => tr("System default").to_owned(),
+                    InputChoice::Off => tr("Off").to_owned(),
                     InputChoice::Device(id) => self
                         .input_devices
                         .iter()
                         .find(|d| &d.id == id)
-                        .map_or_else(|| format!("Missing: {id}"), |d| d.name.clone()),
+                        .map_or_else(|| trf!("Missing: {id}"), |d| d.name.clone()),
                 };
                 egui::ComboBox::from_id_salt("input_device")
                     .selected_text(selected)
                     .width(320.0)
                     .show_ui(ui, |ui| {
                         for (label, option) in [
-                            ("System default", InputChoice::SystemDefault),
-                            ("Off", InputChoice::Off),
+                            (tr("System default"), InputChoice::SystemDefault),
+                            (tr("Off"), InputChoice::Off),
                         ] {
                             if ui.selectable_label(*input == option, label).clicked() {
                                 input_choice = Some(option);
@@ -1848,32 +1865,32 @@ impl App {
                             }
                         }
                     });
-                ui.label("Buffer size");
+                ui.label(tr("Buffer size"));
                 let buffer = self.settings.buffer_frames;
                 egui::ComboBox::from_id_salt("buffer_size")
-                    .selected_text(buffer.map_or("Device default".to_owned(), |b| {
-                        format!("{b} samples")
+                    .selected_text(buffer.map_or(tr("Device default").to_owned(), |b| {
+                        trf!("{b} samples")
                     }))
                     .show_ui(ui, |ui| {
-                        if ui.selectable_label(buffer.is_none(), "Device default").clicked() {
+                        if ui.selectable_label(buffer.is_none(), tr("Device default")).clicked() {
                             buffer_choice = Some(None);
                         }
                         for size in BUFFER_SIZES {
                             if ui
-                                .selectable_label(buffer == Some(size), format!("{size} samples"))
+                                .selectable_label(buffer == Some(size), trf!("{size} samples"))
                                 .clicked()
                             {
                                 buffer_choice = Some(Some(size));
                             }
                         }
                     });
-                ui.label("Recording format");
+                ui.label(tr("Recording format"));
                 let format = self.settings.record_format;
                 egui::ComboBox::from_id_salt("record_format")
-                    .selected_text(format.label())
+                    .selected_text(tr(format.label()))
                     .show_ui(ui, |ui| {
                         for option in RecordFormat::ALL {
-                            if ui.selectable_label(format == option, option.label()).clicked() {
+                            if ui.selectable_label(format == option, tr(option.label())).clicked() {
                                 format_choice = Some(option);
                             }
                         }
@@ -1882,7 +1899,7 @@ impl App {
                     let rate = f64::from(output.sample_rate) / 1000.0;
                     let out = output.latency_frames();
                     let inp = self.input.as_ref().map_or(0, |i| i.latency_frames());
-                    ui.label(format!(
+                    ui.label(trf!(
                         "Latency: output {:.1} ms, input {:.1} ms. Recordings are shifted by {} samples.",
                         out as f64 / rate,
                         inp as f64 / rate,
@@ -1890,28 +1907,28 @@ impl App {
                     ));
                 }
                 ui.horizontal(|ui| {
-                    refresh = ui.button("Refresh list").clicked();
-                    reopen = ui.button("Reopen devices").clicked();
+                    refresh = ui.button(tr("Refresh list")).clicked();
+                    reopen = ui.button(tr("Reopen devices")).clicked();
                 });
                 ui.separator();
-                ui.label("MIDI input");
+                ui.label(tr("MIDI input"));
                 let choice = &self.settings.midi_input;
                 let selected = match choice {
-                    MidiInputChoice::FirstAvailable => "First available".to_owned(),
-                    MidiInputChoice::Off => "Off".to_owned(),
+                    MidiInputChoice::FirstAvailable => tr("First available").to_owned(),
+                    MidiInputChoice::Off => tr("Off").to_owned(),
                     MidiInputChoice::Port(id) => self
                         .midi_inputs
                         .iter()
                         .find(|m| &m.id == id)
-                        .map_or_else(|| format!("Missing: {id}"), |m| m.name.clone()),
+                        .map_or_else(|| trf!("Missing: {id}"), |m| m.name.clone()),
                 };
                 egui::ComboBox::from_id_salt("midi_input")
                     .selected_text(selected)
                     .width(320.0)
                     .show_ui(ui, |ui| {
                         for (label, option) in [
-                            ("First available", MidiInputChoice::FirstAvailable),
-                            ("Off", MidiInputChoice::Off),
+                            (tr("First available"), MidiInputChoice::FirstAvailable),
+                            (tr("Off"), MidiInputChoice::Off),
                         ] {
                             if ui.selectable_label(*choice == option, label).clicked() {
                                 midi_choice = Some(option);
@@ -1928,12 +1945,12 @@ impl App {
                         }
                     });
                 let status = match &self.midi {
-                    Some(connection) => format!("Connected: {}", connection.name),
-                    None => "Not connected".to_owned(),
+                    Some(connection) => trf!("Connected: {}", connection.name),
+                    None => tr("Not connected").to_owned(),
                 };
                 ui.label(status);
                 self.midi_out_delay(ui);
-                midi_refresh = ui.button("Refresh MIDI").clicked();
+                midi_refresh = ui.button(tr("Refresh MIDI")).clicked();
             });
         self.show_settings = open;
         if midi_refresh {
@@ -1995,20 +2012,20 @@ impl App {
         let mut create = false;
         let mut close = false;
         egui::Modal::new(egui::Id::unique("new_tracks")).show(ctx, |ui| {
-            ui.heading("New Tracks");
+            ui.heading(tr("New Tracks"));
             ui.horizontal(|ui| {
-                ui.radio_value(&mut dialog.kind, TrackKind::Instrument, "Instrument");
-                ui.radio_value(&mut dialog.kind, TrackKind::Audio, "Audio");
+                ui.radio_value(&mut dialog.kind, TrackKind::Instrument, tr("Instrument"));
+                ui.radio_value(&mut dialog.kind, TrackKind::Audio, tr("Audio"));
             });
             ui.horizontal(|ui| {
-                ui.label("Number of tracks");
+                ui.label(tr("Number of tracks"));
                 ui.add(egui::DragValue::new(&mut dialog.count).range(1..=16));
             });
             ui.horizontal(|ui| {
-                create =
-                    ui.button("Create").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter));
-                close =
-                    ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+                create = ui.button(tr("Create")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Enter));
+                close = ui.button(tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape));
             });
         });
         if create {
@@ -2034,16 +2051,18 @@ impl App {
         };
         let mut choice = None;
         egui::Modal::new(egui::Id::unique("unsaved")).show(ctx, |ui| {
-            ui.heading("Unsaved changes");
-            ui.label(format!("Save changes to \"{}\"?", self.project.name));
+            ui.heading(tr("Unsaved changes"));
+            ui.label(trf!("Save changes to \"{}\"?", self.project.name));
             ui.horizontal(|ui| {
-                if ui.button("Save").clicked() {
+                if ui.button(tr("Save")).clicked() {
                     choice = Some(0);
                 }
-                if ui.button("Don't Save").clicked() {
+                if ui.button(tr("Don't Save")).clicked() {
                     choice = Some(1);
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button(tr("Cancel")).clicked()
+                    || ui.input(|i| i.key_pressed(egui::Key::Escape))
+                {
                     choice = Some(2);
                 }
             });

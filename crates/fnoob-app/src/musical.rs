@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use eframe::egui::{self, Key};
 use fnoob_engine::Command as EngineCommand;
 use fnoob_engine::processor::MidiEvent;
@@ -172,14 +173,14 @@ impl App {
         let id = *id;
         let mut done = None;
         egui::Modal::new(egui::Id::unique("marker_rename")).show(ctx, |ui| {
-            ui.heading("Rename marker");
+            ui.heading(tr("Rename marker"));
             let edit = ui.text_edit_singleline(text);
             edit.request_focus();
             ui.horizontal(|ui| {
-                if ui.button("OK").clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
+                if ui.button(tr("OK")).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) {
                     done = Some(true);
                 }
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+                if ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
                     done = Some(false);
                 }
             });

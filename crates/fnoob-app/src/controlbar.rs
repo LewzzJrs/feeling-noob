@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf, trs};
 use crate::ui_kit::{Icon, hint, icon_button};
 use eframe::egui::{self, Color32, Layout, RichText, Ui};
 use fnoob_core::keymap::{Command, shortcut_label};
@@ -15,6 +16,7 @@ const TAP_RESET_SECONDS: f64 = 2.0;
 const TAP_COUNT: usize = 5;
 
 fn with_keys(text: &str, command: Command) -> String {
+    let text = tr(text);
     match shortcut_label(command) {
         Some(keys) => format!("{text} ({keys})"),
         None => text.to_owned(),
@@ -53,7 +55,7 @@ pub fn tap_tempo(taps: &[f64]) -> Option<f64> {
 
 impl App {
     fn switch(&mut self, ui: &mut Ui, on: bool, text: &str, info: &str, command: Command) {
-        if hint(ui.selectable_label(on, text), &with_keys(info, command)).clicked() {
+        if hint(ui.selectable_label(on, tr(text)), &with_keys(info, command)).clicked() {
             self.run(command);
         }
     }
@@ -94,7 +96,7 @@ impl App {
             self.wrap_before(ui, "tempo");
             let width = ui.horizontal(|ui| {
             if hint(
-                ui.button("Tap"),
+                ui.button(tr("Tap")),
                 "Tap tempo: click in time with the music to set the tempo.",
             )
             .clicked()
@@ -164,8 +166,8 @@ impl App {
             let bars = self.project.metronome.count_in_bars;
             let current = if count_in { bars } else { 0 };
             let label = |bars: u32| match bars {
-                0 => "In: off".to_owned(),
-                n => format!("In: {n}"),
+                0 => tr("In: off").to_owned(),
+                n => trf!("In: {n}"),
             };
             let mut chosen = current;
             let combo = egui::ComboBox::from_id_salt("count_in")
@@ -191,10 +193,10 @@ impl App {
             let mut quantize = self.project.launch_quantize;
             let combo = egui::ComboBox::from_id_salt("launch_quantize")
                 .width(52.0)
-                .selected_text(quantize.label())
+                .selected_text(tr(quantize.label()))
                 .show_ui(ui, |ui| {
                     for q in LaunchQuantize::ALL {
-                        ui.selectable_value(&mut quantize, q, q.label());
+                        ui.selectable_value(&mut quantize, q, tr(q.label()));
                     }
                 });
             hint(
@@ -224,7 +226,7 @@ impl App {
             );
             let position = self.project.meter().position(self.playhead_tick());
             let text = if state == TransportState::CountIn {
-                "count-in".to_owned()
+                tr("count-in").to_owned()
             } else {
                 position.to_string()
             };
@@ -274,7 +276,7 @@ impl App {
                 self.edit(|p| p.midi_overdub = !overdub);
             }
             if hint(
-                ui.selectable_label(self.automation_arm, "Auto"),
+                ui.selectable_label(self.automation_arm, tr("Auto")),
                 "Automation Arm: while playing, moving a track's volume or pan records it as automation.",
             )
             .clicked()
@@ -284,7 +286,7 @@ impl App {
             let overridden = self.project.tracks.iter().any(|t| t.automation_off);
             if overridden
                 && hint(
-                ui.button("Re-enable"),
+                ui.button(tr("Re-enable")),
                 "Re-Enable Automation: tracks whose volume or pan you moved by hand follow their automation again.",
             )
             .clicked()
@@ -296,7 +298,7 @@ impl App {
                 });
             }
             if hint(
-                ui.button("Capture"),
+                ui.button(tr("Capture")),
                 &with_keys(
                     "Capture MIDI: turn what you just played into a clip.",
                     Command::CaptureMidi,
@@ -351,7 +353,7 @@ impl App {
                 let load = engine.cpu_load();
                 self.cpu = load.max(self.cpu * 0.97);
                 hint(
-                    ui.label(RichText::new(format!("CPU {:.0}%", self.cpu * 100.0)).monospace()),
+                    ui.label(RichText::new(trf!("CPU {:.0}%", self.cpu * 100.0)).monospace()),
                     "Audio processing load. Above 100% the sound breaks up.",
                 );
 
@@ -386,10 +388,10 @@ impl App {
         let mut grid_size = self.project.snap.grid;
         let combo = egui::ComboBox::from_id_salt("grid")
             .width(48.0)
-            .selected_text(grid_size.label())
+            .selected_text(tr(grid_size.label()))
             .show_ui(ui, |ui| {
                 for g in Grid::ALL.into_iter().chain(Grid::TRIPLETS) {
-                    ui.selectable_value(&mut grid_size, g, g.label());
+                    ui.selectable_value(&mut grid_size, g, tr(g.label()));
                 }
             });
         hint(combo.response, "Grid size for snapping and editing.");
@@ -403,7 +405,7 @@ impl App {
     fn scale_controls(&mut self, ui: &mut Ui) {
         let scale = self.project.scale;
         if hint(
-            ui.selectable_label(scale.enabled, "Key"),
+            ui.selectable_label(scale.enabled, tr("Key")),
             "Scale mode: highlight the notes of the chosen key in the piano roll.",
         )
         .clicked()
@@ -422,10 +424,10 @@ impl App {
         hint(root.response, "Root note of the scale.");
         let kind = egui::ComboBox::from_id_salt("scale_kind")
             .width(72.0)
-            .selected_text(scale.kind.label())
+            .selected_text(tr(scale.kind.label()))
             .show_ui(ui, |ui| {
                 for kind in ScaleKind::ALL {
-                    ui.selectable_value(&mut next.kind, kind, kind.label());
+                    ui.selectable_value(&mut next.kind, kind, tr(kind.label()));
                 }
             });
         hint(kind.response, "Scale name.");
@@ -442,7 +444,7 @@ impl App {
         let range = self.project.loop_range;
         let punch = self.project.punch;
         if hint(
-            ui.selectable_label(punch.punch_in, "In"),
+            ui.selectable_label(punch.punch_in, tr("In")),
             "Punch in: recording starts at the start of the loop.",
         )
         .clicked()
@@ -457,7 +459,7 @@ impl App {
             Command::ToggleLoop,
         );
         if hint(
-            ui.selectable_label(punch.punch_out, "Out"),
+            ui.selectable_label(punch.punch_out, tr("Out")),
             "Punch out: recording stops at the end of the loop.",
         )
         .clicked()
@@ -484,7 +486,7 @@ impl App {
                 egui::DragValue::new(&mut length)
                     .range(1..=999)
                     .speed(0.1)
-                    .suffix(" bars"),
+                    .suffix(tr(" bars")),
             ),
             "Loop length in bars.",
         );
@@ -523,9 +525,9 @@ impl App {
             self.info.clone().or_else(|| self.message.clone()),
             self.position_status(),
         ) {
-            (Some(text), _) => RichText::new(text),
-            (None, Some(status)) => RichText::new(status),
-            (None, None) => RichText::new("Point at a control to learn what it does.").weak(),
+            (Some(text), _) => RichText::new(trs(&text)),
+            (None, Some(status)) => RichText::new(trs(&status)),
+            (None, None) => RichText::new(tr("Point at a control to learn what it does.")).weak(),
         };
         let wide = ui.available_width() >= 1100.0;
         ui.horizontal(|ui| {
@@ -539,7 +541,7 @@ impl App {
                 match &self.audio {
                     Some(_) if !wide => ui.label(""),
                     Some((output, _)) => ui.label(
-                        RichText::new(format!(
+                        RichText::new(trf!(
                             "{}  {:.1} kHz  |  In: {}  |  MIDI: {}",
                             output.device_name,
                             f64::from(output.sample_rate) / 1000.0,
@@ -551,7 +553,7 @@ impl App {
                         .small()
                         .weak(),
                     ),
-                    None => ui.colored_label(ui.visuals().warn_fg_color, "No audio output"),
+                    None => ui.colored_label(ui.visuals().warn_fg_color, tr("No audio output")),
                 };
                 ui.with_layout(Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.add(egui::Label::new(text).truncate());

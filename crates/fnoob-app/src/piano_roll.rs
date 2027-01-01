@@ -1,4 +1,5 @@
 use crate::app::{App, Drag};
+use crate::lang::{tr, trf};
 use crate::timeline::track_color;
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind,
@@ -405,7 +406,9 @@ impl App {
     pub(crate) fn piano_roll(&mut self, ui: &mut egui::Ui) {
         let Some((region, track, start, end)) = self.editor_region() else {
             ui.add_space(8.0);
-            ui.label("Select a MIDI region and press P, or double-click a region.");
+            ui.label(tr(
+                "Select a MIDI region and press P, or double-click a region.",
+            ));
             return;
         };
         self.editor_toolbar(ui, region, track);
@@ -527,8 +530,10 @@ impl App {
     fn midi_tools_menu(&mut self, ui: &mut egui::Ui, region: Id, clip_length: u64) {
         use fnoob_core::midi_tools as tools;
         if ui
-            .button("Generate Notes...")
-            .on_hover_text("Make a drum rhythm or a melody that follows a drawn line")
+            .button(tr("Generate Notes..."))
+            .on_hover_text(tr(
+                "Make a drum rhythm or a melody that follows a drawn line",
+            ))
             .clicked()
         {
             self.generator.open = true;
@@ -536,14 +541,14 @@ impl App {
         }
         ui.separator();
         ui.label(
-            egui::RichText::new(
+            egui::RichText::new(tr(
                 "Acts on the selected notes, or on every note when none is selected.",
-            )
+            ))
             .small()
             .weak(),
         );
         ui.horizontal(|ui| {
-            ui.label("Transpose");
+            ui.label(tr("Transpose"));
             for (label, by) in [("-12", -12), ("-1", -1), ("+1", 1), ("+12", 12)] {
                 if ui.button(label).clicked() {
                     self.apply_tool(region, true, |n, s| tools::transpose(n, s, by));
@@ -553,11 +558,11 @@ impl App {
         });
         let scale = self.project.scale;
         ui.horizontal(|ui| {
-            ui.label(format!("In {}", scale.label()));
-            for (label, steps) in [("-1 step", -1), ("+1 step", 1), ("+octave", 7)] {
+            ui.label(trf!("In {}", scale.label()));
+            for (label, steps) in [(tr("-1 step"), -1), (tr("+1 step"), 1), (tr("+octave"), 7)] {
                 if ui
                     .button(label)
-                    .on_hover_text("Move notes by steps of the song key")
+                    .on_hover_text(tr("Move notes by steps of the song key"))
                     .clicked()
                 {
                     self.apply_tool(region, true, |n, s| {
@@ -567,8 +572,8 @@ impl App {
                 }
             }
             if ui
-                .button("Fit to Key")
-                .on_hover_text("Move each note to the nearest note of the song key")
+                .button(tr("Fit to Key"))
+                .on_hover_text(tr("Move each note to the nearest note of the song key"))
                 .clicked()
             {
                 self.apply_tool(region, true, |n, s| tools::fit_to_scale(n, s, scale));
@@ -577,8 +582,10 @@ impl App {
         ui.separator();
         ui.horizontal(|ui| {
             if ui
-                .button("Humanize")
-                .on_hover_text("Move notes a little in time and change their velocity at random")
+                .button(tr("Humanize"))
+                .on_hover_text(tr(
+                    "Move notes a little in time and change their velocity at random",
+                ))
                 .clicked()
             {
                 let (timing, velocity) = self.editor.humanize;
@@ -592,42 +599,42 @@ impl App {
             ui.add(
                 egui::DragValue::new(&mut self.editor.humanize.0)
                     .range(0..=240)
-                    .prefix("time ±")
-                    .suffix(" ticks"),
+                    .prefix(tr("time ±"))
+                    .suffix(tr(" ticks")),
             );
             ui.add(
                 egui::DragValue::new(&mut self.editor.humanize.1)
                     .range(0..=64)
-                    .prefix("velocity ±"),
+                    .prefix(tr("velocity ±")),
             );
         });
         if ui
-            .button("Legato")
-            .on_hover_text("Stretch each note to the start of the next one")
+            .button(tr("Legato"))
+            .on_hover_text(tr("Stretch each note to the start of the next one"))
             .clicked()
         {
             self.apply_tool(region, true, |n, s| tools::legato(n, s, clip_length));
         }
         ui.horizontal(|ui| {
             let step = u64::from(self.editor.strum);
-            if ui.button("Strum Up").clicked() {
+            if ui.button(tr("Strum Up")).clicked() {
                 self.apply_tool(region, false, |n, s| tools::strum(n, s, step, false));
             }
-            if ui.button("Strum Down").clicked() {
+            if ui.button(tr("Strum Down")).clicked() {
                 self.apply_tool(region, false, |n, s| tools::strum(n, s, step, true));
             }
             ui.add(
                 egui::DragValue::new(&mut self.editor.strum)
                     .range(1..=480)
-                    .suffix(" ticks per note"),
+                    .suffix(tr(" ticks per note")),
             );
         });
         ui.horizontal(|ui| {
             let rate = self.grid_ticks();
             for style in tools::ArpStyle::ALL {
                 if ui
-                    .button(format!("Arpeggiate {}", style.label()))
-                    .on_hover_text("Play each chord as single notes, one per grid step")
+                    .button(trf!("Arpeggiate {}", style.label()))
+                    .on_hover_text(tr("Play each chord as single notes, one per grid step"))
                     .clicked()
                 {
                     self.apply_tool(region, false, |n, s| tools::arpeggiate(n, s, rate, style));
@@ -636,7 +643,7 @@ impl App {
         });
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            ui.label("Add chord");
+            ui.label(tr("Add chord"));
             for (label, intervals) in tools::CHORDS {
                 if ui.button(label).clicked() {
                     self.apply_tool(region, false, |n, s| tools::add_chord(n, s, intervals));
@@ -644,8 +651,10 @@ impl App {
             }
             let scale = self.project.scale;
             if ui
-                .button(format!("In Key ({})", scale.label()))
-                .on_hover_text("Add the third and fifth from the song key above each note")
+                .button(trf!("In Key ({})", scale.label()))
+                .on_hover_text(tr(
+                    "Add the third and fifth from the song key above each note",
+                ))
                 .clicked()
             {
                 self.apply_tool(region, false, |n, s| tools::add_key_chord(n, s, scale));
@@ -655,8 +664,8 @@ impl App {
         ui.horizontal(|ui| {
             let parts = self.editor.chop;
             if ui
-                .button("Chop")
-                .on_hover_text("Cut each note into equal parts")
+                .button(tr("Chop"))
+                .on_hover_text(tr("Cut each note into equal parts"))
                 .clicked()
             {
                 self.apply_tool(region, false, |n, s| tools::chop(n, s, parts));
@@ -664,12 +673,12 @@ impl App {
             ui.add(
                 egui::DragValue::new(&mut self.editor.chop)
                     .range(2..=16)
-                    .suffix(" parts"),
+                    .suffix(tr(" parts")),
             );
             let gap = (self.grid_ticks() / 4).max(10);
             if ui
-                .button("Flam")
-                .on_hover_text("Add a quiet grace note just before each note")
+                .button(tr("Flam"))
+                .on_hover_text(tr("Add a quiet grace note just before each note"))
                 .clicked()
             {
                 self.apply_tool(region, false, |n, s| tools::flam(n, s, gap));
@@ -688,9 +697,9 @@ impl App {
                 })
                 .unwrap_or(36);
             if ui
-                .button("Euclidean")
+                .button(tr("Euclidean"))
                 .on_hover_text(
-                    "Spread pulses as evenly as possible over the steps, on the pitch of the selected note (C1 when none)",
+                    tr("Spread pulses as evenly as possible over the steps, on the pitch of the selected note (C1 when none)"),
                 )
                 .clicked()
             {
@@ -707,25 +716,27 @@ impl App {
             ui.add(
                 egui::DragValue::new(&mut self.editor.euclid.0)
                     .range(1..=64)
-                    .suffix(" steps"),
+                    .suffix(tr(" steps")),
             );
             ui.add(
                 egui::DragValue::new(&mut self.editor.euclid.1)
                     .range(0..=64)
-                    .suffix(" hits"),
+                    .suffix(tr(" hits")),
             );
             ui.add(
                 egui::DragValue::new(&mut self.editor.euclid.2)
                     .range(0..=63)
-                    .prefix("rotate "),
+                    .prefix(tr("rotate ")),
             );
         });
         ui.separator();
         ui.horizontal(|ui| {
             let chance = self.editor.chance;
             if ui
-                .button("Set Chance")
-                .on_hover_text("How likely the notes are to play each time the clip passes them")
+                .button(tr("Set Chance"))
+                .on_hover_text(tr(
+                    "How likely the notes are to play each time the clip passes them",
+                ))
                 .clicked()
             {
                 self.apply_tool(region, true, |n, s| tools::set_chance(n, s, chance));
@@ -764,8 +775,8 @@ impl App {
         ui.horizontal(|ui| {
             crate::ui_kit::compact(ui);
             if ui
-                .button("Fit")
-                .on_hover_text("Zoom the editor to the whole clip")
+                .button(tr("Fit"))
+                .on_hover_text(tr("Zoom the editor to the whole clip"))
                 .clicked()
             {
                 let span = end.saturating_sub(start).max(1) as f32;
@@ -774,8 +785,8 @@ impl App {
                 self.editor.scroll_tick = start as f32;
             }
             for (fold, label, text) in [
-                (Fold::Notes, "Fold", "Show only the rows that hold notes"),
-                (Fold::Scale, "Scale", "Show only the rows in the song key"),
+                (Fold::Notes, tr("Fold"), tr("Show only the rows that hold notes")),
+                (Fold::Scale, tr("Scale"), tr("Show only the rows in the song key")),
             ] {
                 let on = self.editor.fold == fold;
                 if ui.selectable_label(on, label).on_hover_text(text).clicked() {
@@ -785,8 +796,8 @@ impl App {
             }
             let mut highlight = self.project.scale.enabled;
             if ui
-                .checkbox(&mut highlight, "Highlight Scale")
-                .on_hover_text("Shade the notes of the song key")
+                .checkbox(&mut highlight, tr("Highlight Scale"))
+                .on_hover_text(tr("Shade the notes of the song key"))
                 .changed()
             {
                 self.edit(|p| p.scale.enabled = highlight);
@@ -795,26 +806,26 @@ impl App {
             let mut grid = self.project.snap.grid;
             egui::ComboBox::from_id_salt("editor_grid")
                 .width(56.0)
-                .selected_text(grid.label())
+                .selected_text(tr(grid.label()))
                 .show_ui(ui, |ui| {
                     for option in fnoob_core::model::Grid::ALL
                         .into_iter()
                         .chain(fnoob_core::model::Grid::TRIPLETS)
                     {
-                        ui.selectable_value(&mut grid, option, option.label());
+                        ui.selectable_value(&mut grid, option, tr(option.label()));
                     }
                 });
             if grid != self.project.snap.grid {
                 self.edit(|p| p.snap.grid = grid);
             }
             ui.separator();
-            ui.menu_button("MIDI Tools", |ui| self.midi_tools_menu(ui, region, end - start));
+            ui.menu_button(tr("MIDI Tools"), |ui| self.midi_tools_menu(ui, region, end - start));
             ui.separator();
             let selected = self.editor.selected.clone();
-            ui.label("Velocity");
+            ui.label(tr("Velocity"));
             if ui
-                .button("Randomize")
-                .on_hover_text("Move each velocity up or down by up to this amount (selected notes, or all)")
+                .button(tr("Randomize"))
+                .on_hover_text(tr("Move each velocity up or down by up to this amount (selected notes, or all)"))
                 .clicked()
             {
                 let amount = self.editor.spread;
@@ -827,8 +838,8 @@ impl App {
             }
             ui.add(egui::DragValue::new(&mut self.editor.spread).range(1..=64).prefix("±"));
             if ui
-                .button("Ramp")
-                .on_hover_text("Spread velocities from the first value to the second over time (selected notes, or all)")
+                .button(tr("Ramp"))
+                .on_hover_text(tr("Spread velocities from the first value to the second over time (selected notes, or all)"))
                 .clicked()
             {
                 let (from, to) = self.editor.ramp;
@@ -837,7 +848,7 @@ impl App {
                 });
             }
             ui.add(egui::DragValue::new(&mut self.editor.ramp.0).range(1..=127));
-            ui.label("to");
+            ui.label(tr("to"));
             ui.add(egui::DragValue::new(&mut self.editor.ramp.1).range(1..=127));
         });
     }
@@ -849,8 +860,8 @@ impl App {
                 None => (String::new(), String::new()),
             };
             for (list, label, text) in [
-                (false, "Piano Roll", "Edit the notes on a grid."),
-                (true, "List", "Edit the notes as a list of numbers."),
+                (false, tr("Piano Roll"), tr("Edit the notes on a grid.")),
+                (true, tr("List"), tr("Edit the notes as a list of numbers.")),
             ] {
                 let response = ui.selectable_label(self.event_list.open == list, label);
                 if crate::ui_kit::hint(response, text).clicked() {
@@ -867,13 +878,14 @@ impl App {
             });
             match first {
                 Some(note) => {
-                    ui.label(format!(
+                    ui.label(trf!(
                         "{} selected  {}",
                         selected.len(),
                         note_name(note.pitch)
                     ));
                     let mut velocity = note.velocity;
-                    let slider = ui.add(egui::Slider::new(&mut velocity, 1..=127).text("Velocity"));
+                    let slider =
+                        ui.add(egui::Slider::new(&mut velocity, 1..=127).text(tr("Velocity")));
                     if slider.changed() {
                         self.editor.template = Some((note.length_tick, velocity));
                     }
@@ -886,9 +898,9 @@ impl App {
                             egui::DragValue::new(&mut chance)
                                 .range(0..=100)
                                 .suffix("%")
-                                .prefix("Chance "),
+                                .prefix(tr("Chance ")),
                         )
-                        .on_hover_text("How likely the selected notes are to play each time");
+                        .on_hover_text(tr("How likely the selected notes are to play each time"));
                     self.live_edit(&field, |p| {
                         if let Some(notes) = edit::region_mut(p, region).and_then(|r| r.notes_mut())
                         {
@@ -897,31 +909,33 @@ impl App {
                     });
                 }
                 None if self.event_list.open => {
-                    ui.label("Click a number to select a note.");
+                    ui.label(tr("Click a number to select a note."));
                 }
                 None => {
-                    ui.label("Click to add a note. Right-click a note to delete it.");
+                    ui.label(tr("Click to add a note. Right-click a note to delete it."));
                 }
             }
             ui.separator();
             if ui
-                .button("Quantize")
-                .on_hover_text("Quantize (Q)")
+                .button(tr("Quantize"))
+                .on_hover_text(tr("Quantize (Q)"))
                 .clicked()
             {
                 self.editor_command(Command::Quantize);
             }
             if ui
-                .small_button("Settings")
-                .on_hover_text("Quantize settings: amount, swing and note ends (Ctrl+Shift+U)")
+                .small_button(tr("Settings"))
+                .on_hover_text(tr(
+                    "Quantize settings: amount, swing and note ends (Ctrl+Shift+U)",
+                ))
                 .clicked()
             {
                 self.quantize_open = true;
             }
-            if ui.button("Instrument...").clicked() {
+            if ui.button(tr("Instrument...")).clicked() {
                 self.open_instrument(track);
             }
-            if ui.button("Close").clicked() {
+            if ui.button(tr("Close")).clicked() {
                 self.editor.open = false;
             }
         });
@@ -1287,9 +1301,9 @@ impl App {
             keys_corner.center(),
             Align2::CENTER_CENTER,
             if chance_lane {
-                "Chance ▾"
+                tr("Chance ▾")
             } else {
-                "Velocity ▾"
+                tr("Velocity ▾")
             },
             FontId::proportional(10.0),
             ui.visuals().text_color(),

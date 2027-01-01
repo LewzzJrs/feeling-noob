@@ -1,5 +1,6 @@
 use crate::app::App;
 use crate::browser::BrowserItem;
+use crate::lang::tr;
 use crate::mixer::MixTarget;
 use crate::timeline::track_color;
 use crate::ui_kit::hint;
@@ -108,21 +109,21 @@ impl App {
 
     pub(crate) fn session_view(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Clip Grid").strong());
+            ui.label(RichText::new(tr("Clip Grid")).strong());
             ui.separator();
-            if ui.button("Stop All Clips").clicked() {
+            if ui.button(tr("Stop All Clips")).clicked() {
                 self.send(EngineCommand::StopClips(None));
             }
             let recording = self.session_take.is_some();
             let record = ui
-                .add(egui::Button::new(if recording { "Stop Session Record" } else { "Session Record" }).selected(recording))
-                .on_hover_text("Session Record (Ctrl+Shift+F9): record MIDI from the armed track into an empty slot, then play it as a loop");
+                .add(egui::Button::new(if recording { tr("Stop Session Record") } else { tr("Session Record") }).selected(recording))
+                .on_hover_text(tr("Session Record (Ctrl+Shift+F9): record MIDI from the armed track into an empty slot, then play it as a loop"));
             if record.clicked() {
                 self.toggle_session_record();
             }
             if ui
-                .button("Capture Scene")
-                .on_hover_text("Capture and Insert Scene (Ctrl+Shift+I): a new scene with the clips that are playing now")
+                .button(tr("Capture Scene"))
+                .on_hover_text(tr("Capture and Insert Scene (Ctrl+Shift+I): a new scene with the clips that are playing now"))
                 .clicked()
             {
                 self.capture_scene();
@@ -131,14 +132,14 @@ impl App {
             if ui
                 .add_enabled(
                     overriding,
-                    egui::Button::new("Back to Timeline").selected(overriding),
+                    egui::Button::new(tr("Back to Timeline")).selected(overriding),
                 )
-                .on_hover_text("Stop the clips and let every track play its timeline again")
+                .on_hover_text(tr("Stop the clips and let every track play its timeline again"))
                 .clicked()
             {
                 self.send(EngineCommand::BackToArrangement);
             }
-            if ui.button("Add Scene").clicked() {
+            if ui.button(tr("Add Scene")).clicked() {
                 let at = self.project.scenes.len();
                 self.edit(|p| {
                     session::insert_scene(p, at);
@@ -147,7 +148,7 @@ impl App {
         });
         ui.label(
             RichText::new(
-                "Press the triangle to launch a clip. Double-click an empty slot on an instrument track for a new clip. Drag clips to move them, and drop samples on audio tracks.",
+                tr("Press the triangle to launch a clip. Double-click an empty slot on an instrument track for a new clip. Drag clips to move them, and drop samples on audio tracks."),
             )
             .small()
             .weak(),
@@ -321,25 +322,25 @@ impl App {
                         let region = clip.region.id;
                         body_response.context_menu(|ui| {
                             ui.label(RichText::new(&clip.region.name).strong());
-                            if ui.button("Launch").clicked() {
+                            if ui.button(tr("Launch")).clicked() {
                                 actions.push(GridAction::Launch(*track, scene));
                                 ui.close();
                             }
                             if matches!(clip.region.content, RegionContent::Midi { .. })
-                                && ui.button("Edit Notes").clicked()
+                                && ui.button(tr("Edit Notes")).clicked()
                             {
                                 actions.push(GridAction::Edit(region));
                                 ui.close();
                             }
-                            if ui.button("Copy to Timeline at Playhead").clicked() {
+                            if ui.button(tr("Copy to Timeline at Playhead")).clicked() {
                                 actions.push(GridAction::ToTimeline(region));
                                 ui.close();
                             }
-                            if ui.button("Duplicate").clicked() {
+                            if ui.button(tr("Duplicate")).clicked() {
                                 actions.push(GridAction::Duplicate(*track, scene));
                                 ui.close();
                             }
-                            if ui.button("Delete").clicked() {
+                            if ui.button(tr("Delete")).clicked() {
                                 actions.push(GridAction::Delete(*track, scene));
                                 ui.close();
                             }
@@ -383,7 +384,7 @@ impl App {
                         }
                         body_response.context_menu(|ui| {
                             if *kind == TrackKind::Instrument {
-                                let mut button = egui::Button::new("Insert Empty MIDI Clip");
+                                let mut button = egui::Button::new(tr("Insert Empty MIDI Clip"));
                                 if let Some(label) = fnoob_core::keymap::shortcut_label(
                                     fnoob_core::keymap::Command::InsertMidiClip,
                                 ) {
@@ -395,9 +396,9 @@ impl App {
                                 }
                             }
                             let label = if keeps {
-                                "Add Stop Button"
+                                tr("Add Stop Button")
                             } else {
-                                "Remove Stop Button"
+                                tr("Remove Stop Button")
                             };
                             if ui.button(label).clicked() {
                                 actions.push(GridAction::ToggleStop(*track, scene));
@@ -448,7 +449,7 @@ impl App {
                     base.with(("timeline_on", track)),
                     Sense::hover(),
                 )
-                .on_hover_text("This track is playing its timeline clips");
+                .on_hover_text(tr("This track is playing its timeline clips"));
             }
             let color = if status.playing.is_some() && !(stopping && blink) {
                 visuals.strong_text_color()
@@ -480,7 +481,7 @@ impl App {
         painter.text(
             spacer.center(),
             Align2::CENTER_CENTER,
-            "Drop Files and Devices Here",
+            tr("Drop Files and Devices Here"),
             FontId::proportional(13.0),
             if hovering {
                 PLAYING
@@ -523,7 +524,7 @@ impl App {
         painter.text(
             header.left_center() + vec2(6.0, 0.0),
             Align2::LEFT_CENTER,
-            "Main",
+            tr("Main"),
             FontId::proportional(13.0),
             Color32::BLACK,
         );
@@ -554,33 +555,33 @@ impl App {
             );
             let response = ui
                 .interact(cell, base.with(("scene", scene)), Sense::click())
-                .on_hover_text("Launch every clip in this row");
+                .on_hover_text(tr("Launch every clip in this row"));
             if response.clicked() {
                 actions.push(GridAction::LaunchScene(scene));
             }
             response.context_menu(|ui| {
-                if ui.button("Launch").clicked() {
+                if ui.button(tr("Launch")).clicked() {
                     actions.push(GridAction::LaunchScene(scene));
                     ui.close();
                 }
-                if ui.button("Rename").clicked() {
+                if ui.button(tr("Rename")).clicked() {
                     self.session.renaming = Some((scene, self.project.scenes[scene].name.clone()));
                     ui.close();
                 }
-                if ui.button("Insert Scene Above").clicked() {
+                if ui.button(tr("Insert Scene Above")).clicked() {
                     actions.push(GridAction::InsertScene(scene));
                     ui.close();
                 }
-                if ui.button("Insert Scene Below").clicked() {
+                if ui.button(tr("Insert Scene Below")).clicked() {
                     actions.push(GridAction::InsertScene(scene + 1));
                     ui.close();
                 }
-                if ui.button("Duplicate Scene").clicked() {
+                if ui.button(tr("Duplicate Scene")).clicked() {
                     actions.push(GridAction::DuplicateScene(scene));
                     ui.close();
                 }
                 if ui
-                    .add_enabled(scenes > 1, egui::Button::new("Delete Scene"))
+                    .add_enabled(scenes > 1, egui::Button::new(tr("Delete Scene")))
                     .clicked()
                 {
                     actions.push(GridAction::DeleteScene(scene));
@@ -596,7 +597,7 @@ impl App {
         painter.text(
             stop_all.center(),
             Align2::CENTER_CENTER,
-            "Stop All Clips",
+            tr("Stop All Clips"),
             FontId::proportional(12.0),
             visuals.strong_text_color(),
         );
@@ -636,8 +637,8 @@ impl App {
                 match target {
                     MixTarget::Track(id) => self.track_io(ui, id),
                     MixTarget::Return(_) => {
-                        ui.label(RichText::new("Audio To").small().weak());
-                        ui.label("Main");
+                        ui.label(RichText::new(tr("Audio To")).small().weak());
+                        ui.label(tr("Main"));
                     }
                     MixTarget::Master => self.main_io(ui),
                 }
@@ -660,7 +661,7 @@ impl App {
             ui.painter_at(area).text(
                 Pos2::new(area.center().x, area.bottom() - 16.0),
                 Align2::CENTER_BOTTOM,
-                "Drop WAV files on an audio track's slot, or anywhere else for a new audio track",
+                tr("Drop WAV files on an audio track's slot, or anywhere else for a new audio track"),
                 FontId::proportional(15.0),
                 ui.visuals().strong_text_color(),
             );
@@ -1017,13 +1018,13 @@ impl App {
                 });
             };
         let mut name = clip.region.name.clone();
-        let response = ui.add(egui::TextEdit::singleline(&mut name).hint_text("Clip name"));
+        let response = ui.add(egui::TextEdit::singleline(&mut name).hint_text(tr("Clip name")));
         if std::mem::take(&mut self.inspector.focus_name) {
             response.request_focus();
         }
         update(self, &response, &|c| c.region.name = name.clone());
         let mut looping = clip.looping;
-        let response = ui.checkbox(&mut looping, "Loop");
+        let response = ui.checkbox(&mut looping, tr("Loop"));
         update(self, &response, &|c| c.looping = looping);
         let beat = fnoob_core::time::ticks_per_beat(self.project.time_signature) as f64;
         let mut beats = clip.region.length_tick as f64 / beat;
@@ -1031,8 +1032,8 @@ impl App {
             egui::DragValue::new(&mut beats)
                 .range(0.25..=1024.0)
                 .speed(0.25)
-                .prefix("Length ")
-                .suffix(" beats"),
+                .prefix(tr("Length "))
+                .suffix(tr(" beats")),
         );
         update(self, &response, &|c| {
             c.region.length_tick = ((beats * beat).round() as u64).max(1);
@@ -1044,8 +1045,8 @@ impl App {
                     &mut gain,
                     fnoob_core::model::MIN_GAIN_DB..=fnoob_core::model::MAX_GAIN_DB,
                 )
-                .text("Gain")
-                .suffix(" dB"),
+                .text(tr("Gain"))
+                .suffix(tr(" dB")),
             );
             update(self, &response, &|c| {
                 if let RegionContent::Audio { gain_db, .. } = &mut c.region.content {
@@ -1059,8 +1060,10 @@ impl App {
         self.groove_controls(ui, &clip.region);
         let mut legato = clip.legato;
         if ui
-            .checkbox(&mut legato, "Legato")
-            .on_hover_text("Start from the position the previous clip on this track had reached")
+            .checkbox(&mut legato, tr("Legato"))
+            .on_hover_text(tr(
+                "Start from the position the previous clip on this track had reached",
+            ))
             .changed()
         {
             self.edit(|p| {
@@ -1070,12 +1073,12 @@ impl App {
             });
         }
         let mut quantize = clip.quantize;
-        egui::ComboBox::from_label("Launch quantize")
-            .selected_text(quantize.map_or("Global", |q| q.label()))
+        egui::ComboBox::from_label(tr("Launch quantize"))
+            .selected_text(quantize.map_or("Global", |q| tr(q.label())))
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut quantize, None, "Global");
+                ui.selectable_value(&mut quantize, None, tr("Global"));
                 for q in fnoob_core::session::LaunchQuantize::ALL {
-                    ui.selectable_value(&mut quantize, Some(q), q.label());
+                    ui.selectable_value(&mut quantize, Some(q), tr(q.label()));
                 }
             });
         if quantize != clip.quantize {
@@ -1086,11 +1089,11 @@ impl App {
             });
         }
         let mut launch = clip.launch;
-        egui::ComboBox::from_label("Launch mode")
-            .selected_text(launch.label())
+        egui::ComboBox::from_label(tr("Launch mode"))
+            .selected_text(tr(launch.label()))
             .show_ui(ui, |ui| {
                 for mode in LaunchMode::ALL {
-                    ui.selectable_value(&mut launch, mode, mode.label());
+                    ui.selectable_value(&mut launch, mode, tr(mode.label()));
                 }
             });
         if launch != clip.launch {
@@ -1101,26 +1104,29 @@ impl App {
             });
         }
         ui.separator();
-        ui.label(RichText::new("Follow action").strong());
+        ui.label(RichText::new(tr("Follow action")).strong());
         let bar = ticks_per_bar(self.project.time_signature) as f64;
         let mut bars = clip.follow.after_tick as f64 / bar;
         let response = ui.add(
             egui::DragValue::new(&mut bars)
                 .range(0.0..=256.0)
                 .speed(0.25)
-                .prefix("After ")
-                .suffix(" bars (0 = off)"),
+                .prefix(tr("After "))
+                .suffix(tr(" bars (0 = off)")),
         );
         update(self, &response, &|c| {
             c.follow.after_tick = (bars * bar).round() as u64
         });
         let mut follow = clip.follow;
-        for (label, value) in [("Action A", &mut follow.a), ("Action B", &mut follow.b)] {
+        for (label, value) in [
+            (tr("Action A"), &mut follow.a),
+            (tr("Action B"), &mut follow.b),
+        ] {
             egui::ComboBox::from_label(label)
-                .selected_text(value.label())
+                .selected_text(tr(value.label()))
                 .show_ui(ui, |ui| {
                     for action in FollowAction::ALL {
-                        ui.selectable_value(value, action, action.label());
+                        ui.selectable_value(value, action, tr(action.label()));
                     }
                 });
         }
@@ -1135,28 +1141,28 @@ impl App {
         let mut chance = clip.follow.chance_a * 100.0;
         let response = ui.add(
             egui::Slider::new(&mut chance, 0.0..=100.0)
-                .text("Chance of A")
+                .text(tr("Chance of A"))
                 .suffix(" %"),
         );
         update(self, &response, &|c| c.follow.chance_a = chance / 100.0);
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Launch").clicked() {
+            if ui.button(tr("Launch")).clicked() {
                 self.apply_grid_action(GridAction::Launch(track, scene));
                 self.session.held = None;
             }
             if matches!(clip.region.content, RegionContent::Midi { .. })
-                && ui.button("Edit Notes").clicked()
+                && ui.button(tr("Edit Notes")).clicked()
             {
                 self.apply_grid_action(GridAction::Edit(id));
             }
-            if ui.button("Copy to Timeline").clicked() {
+            if ui.button(tr("Copy to Timeline")).clicked() {
                 self.apply_grid_action(GridAction::ToTimeline(id));
             }
-            if ui.button("Duplicate").clicked() {
+            if ui.button(tr("Duplicate")).clicked() {
                 self.apply_grid_action(GridAction::Duplicate(track, scene));
             }
-            if ui.button("Delete").clicked() {
+            if ui.button(tr("Delete")).clicked() {
                 self.apply_grid_action(GridAction::Delete(track, scene));
             }
         });

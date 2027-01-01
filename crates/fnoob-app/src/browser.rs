@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::plugins::{InstrumentChoice, Owner};
 use eframe::egui::{self, RichText};
 use fnoob_core::catalog::CatalogEntry;
@@ -301,7 +302,7 @@ impl App {
         );
         let seconds = data.frames as f64 / f64::from(self.sample_rate().max(1));
         ui.label(
-            RichText::new(format!("{seconds:.2} s, {} channel(s)", data.channels))
+            RichText::new(trf!("{seconds:.2} s, {} channel(s)", data.channels))
                 .small()
                 .weak(),
         );
@@ -457,7 +458,7 @@ impl App {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .small_button("+")
-                    .on_hover_text("Add to the selected track")
+                    .on_hover_text(tr("Add to the selected track"))
                     .clicked()
                 {
                     apply = true;
@@ -465,8 +466,8 @@ impl App {
                 if let BrowserItem::Sample(path) = &item {
                     let playing = self.browser.previewing.as_ref() == Some(path);
                     if ui
-                        .small_button(if playing { "Stop" } else { "Play" })
-                        .on_hover_text("Preview")
+                        .small_button(if playing { tr("Stop") } else { tr("Play") })
+                        .on_hover_text(tr("Preview"))
                         .clicked()
                     {
                         preview = Some(path.clone());
@@ -490,7 +491,7 @@ impl App {
         let search = crate::ui_kit::hint(
             ui.add(
                 egui::TextEdit::singleline(&mut self.browser.search)
-                    .hint_text("Search")
+                    .hint_text(tr("Search"))
                     .desired_width(f32::INFINITY),
             ),
             "Search every category. Leave empty to browse one category.",
@@ -532,20 +533,20 @@ impl App {
     }
 
     fn category_list(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("Categories").small().weak());
+        ui.label(RichText::new(tr("Categories")).small().weak());
         for (category, name) in [
-            (Category::Instruments, "🎹 Instruments"),
-            (Category::Drums, "🥁 Drums"),
-            (Category::AudioEffects, "🎚 Audio Effects"),
-            (Category::MidiEffects, "🎼 MIDI Effects"),
-            (Category::Plugins, "🔌 Plug-ins"),
-            (Category::Samples, "🎵 Samples"),
-            (Category::Templates, "📄 Templates"),
+            (Category::Instruments, tr("🎹 Instruments")),
+            (Category::Drums, tr("🥁 Drums")),
+            (Category::AudioEffects, tr("🎚 Audio Effects")),
+            (Category::MidiEffects, tr("🎼 MIDI Effects")),
+            (Category::Plugins, tr("🔌 Plug-ins")),
+            (Category::Samples, tr("🎵 Samples")),
+            (Category::Templates, tr("📄 Templates")),
         ] {
             ui.selectable_value(&mut self.browser.category, category, name);
         }
         ui.add_space(8.0);
-        ui.label(RichText::new("Places").small().weak());
+        ui.label(RichText::new(tr("Places")).small().weak());
         let folders = self.settings.sample_folders.clone();
         let mut remove = None;
         for (index, folder) in folders.iter().enumerate() {
@@ -560,7 +561,7 @@ impl App {
                 )
                 .on_hover_text(folder);
             response.context_menu(|ui| {
-                if ui.button("Remove from Places").clicked() {
+                if ui.button(tr("Remove from Places")).clicked() {
                     remove = Some(index);
                     ui.close();
                 }
@@ -573,12 +574,12 @@ impl App {
             self.rescan_samples();
         }
         if crate::ui_kit::hint(
-            ui.small_button("Add Folder..."),
+            ui.small_button(tr("Add Folder...")),
             "Add a folder of samples to Places.",
         )
         .clicked()
             && let Some(folder) = rfd::FileDialog::new()
-                .set_title("Add sample folder")
+                .set_title(tr("Add sample folder"))
                 .pick_folder()
         {
             self.settings
@@ -587,7 +588,7 @@ impl App {
             self.save_settings();
             self.rescan_samples();
         }
-        if ui.small_button("Refresh").clicked() {
+        if ui.small_button(tr("Refresh")).clicked() {
             self.rescan_samples();
         }
     }
@@ -604,21 +605,24 @@ impl App {
             }
             Category::AudioEffects => {
                 for effect in fnoob_core::effects::BuiltinEffect::all() {
-                    items.push((BrowserItem::Builtin(effect), "Built-in effect".to_owned()));
+                    items.push((
+                        BrowserItem::Builtin(effect),
+                        tr("Built-in effect").to_owned(),
+                    ));
                 }
             }
             Category::MidiEffects => {
                 for effect in fnoob_core::midi_fx::MidiEffect::all() {
                     items.push((
                         BrowserItem::MidiEffect(effect),
-                        "MIDI effect for MIDI tracks".to_owned(),
+                        tr("MIDI effect for MIDI tracks").to_owned(),
                     ));
                 }
             }
             Category::Drums => {
                 items.push((
                     BrowserItem::Instrument(InstrumentChoice::DrumSampler),
-                    "16 one-shot pads".to_owned(),
+                    tr("16 one-shot pads").to_owned(),
                 ));
                 for path in &self.browser.samples {
                     let name = path
@@ -636,7 +640,7 @@ impl App {
                 for path in &self.browser.templates {
                     items.push((
                         BrowserItem::Template(path.clone()),
-                        "Start a new project from this template".to_owned(),
+                        tr("Start a new project from this template").to_owned(),
                     ));
                 }
             }
@@ -688,24 +692,24 @@ impl App {
         }
         if titled && !items.is_empty() {
             let title = match category {
-                Category::Instruments => "Instruments",
-                Category::Drums => "Drums",
-                Category::AudioEffects => "Audio Effects",
-                Category::MidiEffects => "MIDI Effects",
-                Category::Plugins => "Plug-ins",
-                Category::Samples | Category::Folder(_) => "Samples",
-                Category::Templates => "Templates",
+                Category::Instruments => tr("Instruments"),
+                Category::Drums => tr("Drums"),
+                Category::AudioEffects => tr("Audio Effects"),
+                Category::MidiEffects => tr("MIDI Effects"),
+                Category::Plugins => tr("Plug-ins"),
+                Category::Samples | Category::Folder(_) => tr("Samples"),
+                Category::Templates => tr("Templates"),
             };
             ui.label(RichText::new(title).small().weak());
         }
         if items.is_empty() && !titled {
             let text = match category {
-                Category::Plugins => "No plug-ins found. Open File > Plugin Manager.",
+                Category::Plugins => tr("No plug-ins found. Open File > Plugin Manager."),
                 Category::Samples | Category::Folder(_) => {
-                    "No WAV files. Use Add Folder... under Places."
+                    tr("No WAV files. Use Add Folder... under Places.")
                 }
-                Category::Templates => "No templates yet. Use File > Save as Template.",
-                _ => "Nothing here.",
+                Category::Templates => tr("No templates yet. Use File > Save as Template."),
+                _ => tr("Nothing here."),
             };
             ui.label(RichText::new(text).weak());
         }

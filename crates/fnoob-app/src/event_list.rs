@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use crate::piano_roll::note_name;
 use crate::ui_kit::hint;
 use eframe::egui::{self, Align, Color32, DragValue, Layout, RichText, Sense, Ui, vec2};
@@ -185,7 +186,7 @@ impl App {
             crate::ui_kit::compact(ui);
             ui.spacing_mut().item_spacing.x = 4.0;
             let add = hint(
-                ui.add_sized(vec2(NUMBER_WIDTH, 16.0), egui::Button::new("+ Add")),
+                ui.add_sized(vec2(NUMBER_WIDTH, 16.0), egui::Button::new(tr("+ Add"))),
                 "Add a note at the playhead, or at the start of the clip.",
             );
             if add.clicked() {
@@ -196,7 +197,7 @@ impl App {
                 ui.painter().text(
                     rect.left_center() + vec2(4.0, 0.0),
                     egui::Align2::LEFT_CENTER,
-                    title,
+                    tr(title),
                     egui::FontId::proportional(11.0),
                     ui.visuals().weak_text_color(),
                 );
@@ -204,7 +205,7 @@ impl App {
             }
         });
         if notes.is_empty() {
-            ui.label(RichText::new("This clip has no notes. Press Add to make one.").weak());
+            ui.label(RichText::new(tr("This clip has no notes. Press Add to make one.")).weak());
             return;
         }
         let pitch = ROW_HEIGHT + 2.0;

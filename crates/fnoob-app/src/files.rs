@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf, trs};
 use eframe::egui;
 use fnoob_core::io::{self, AUDIO_DIR};
 use fnoob_core::model::Project;
@@ -163,32 +164,32 @@ impl App {
         let mut choice = None;
         egui::Modal::new(egui::Id::unique("recovery")).show(ctx, |ui| match recovery {
             Recovery::Untitled(project) => {
-                ui.heading("Recover unsaved project");
-                ui.label(format!(
+                ui.heading(tr("Recover unsaved project"));
+                ui.label(trf!(
                     "\"{}\" was not saved when the app closed last time.",
                     project.name
                 ));
                 ui.horizontal(|ui| {
-                    if ui.button("Recover").clicked() {
+                    if ui.button(tr("Recover")).clicked() {
                         choice = Some(true);
                     }
-                    if ui.button("Discard").clicked() {
+                    if ui.button(tr("Discard")).clicked() {
                         choice = Some(false);
                     }
                 });
             }
             Recovery::Autosave { when, saved, .. } => {
-                ui.heading("Newer autosave found");
-                ui.label(format!(
+                ui.heading(tr("Newer autosave found"));
+                ui.label(trf!(
                     "This project has an autosave from {}, newer than the last save.",
-                    ago(*when)
+                    trs(&ago(*when))
                 ));
                 ui.horizontal(|ui| {
-                    if ui.button("Open autosave").clicked() {
+                    if ui.button(tr("Open autosave")).clicked() {
                         choice = Some(true);
                     }
                     if ui
-                        .add_enabled(saved.is_some(), egui::Button::new("Open last save"))
+                        .add_enabled(saved.is_some(), egui::Button::new(tr("Open last save")))
                         .clicked()
                     {
                         choice = Some(false);
@@ -235,20 +236,23 @@ impl App {
 
     pub(crate) fn project_settings_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_project_settings;
-        egui::Window::new("Project Settings")
+        egui::Window::new(tr("Project Settings"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
-                ui.label(format!("Sample rate: {} Hz", self.project.sample_rate));
+                ui.label(trf!("Sample rate: {} Hz", self.project.sample_rate));
                 ui.label(match &self.project_dir {
-                    Some(dir) => format!("Folder: {}", dir.display()),
-                    None => "Not saved yet".to_owned(),
+                    Some(dir) => trf!("Folder: {}", dir.display()),
+                    None => tr("Not saved yet").to_owned(),
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Count-in length");
+                    ui.label(tr("Count-in length"));
                     let mut bars = self.project.metronome.count_in_bars;
-                    let response =
-                        ui.add(egui::DragValue::new(&mut bars).range(1..=8).suffix(" bars"));
+                    let response = ui.add(
+                        egui::DragValue::new(&mut bars)
+                            .range(1..=8)
+                            .suffix(tr(" bars")),
+                    );
                     self.live_edit(&response, |p| p.metronome.count_in_bars = bars);
                 });
             });
@@ -286,8 +290,8 @@ impl App {
         };
         let mut choice = None;
         egui::Modal::new(egui::Id::unique("cleanup")).show(ctx, |ui| {
-            ui.heading("Unused audio files");
-            ui.label(format!(
+            ui.heading(tr("Unused audio files"));
+            ui.label(trf!(
                 "{} files in audio/ are not used by the project, its versions or its undo history. Move them to audio/{UNUSED_DIR}/? Nothing is deleted.",
                 files.len()
             ));
@@ -297,10 +301,10 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                if ui.button("Move").clicked() {
+                if ui.button(tr("Move")).clicked() {
                     choice = Some(true);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr("Cancel")).clicked() {
                     choice = Some(false);
                 }
             });

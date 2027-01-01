@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::browser::BrowserItem;
 use crate::devices::{effect_controls, slot_mut};
+use crate::lang::{tr, trf};
 use crate::plugins::{InstrumentChoice, Owner};
 use eframe::egui::{self, RichText, Ui};
 use fnoob_core::effects::BuiltinEffect;
@@ -66,12 +67,12 @@ impl App {
 
     pub(crate) fn device_chain(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Devices").strong());
+            ui.label(RichText::new(tr("Devices")).strong());
             ui.separator();
             ui.selectable_value(
                 &mut self.chain_target,
                 ChainTarget::SelectedTrack,
-                "Selected track",
+                tr("Selected track"),
             );
             let names: Vec<String> = self
                 .project
@@ -82,7 +83,7 @@ impl App {
             for (index, name) in names.into_iter().enumerate() {
                 ui.selectable_value(&mut self.chain_target, ChainTarget::Return(index), name);
             }
-            if ui.button("Close").clicked() {
+            if ui.button(tr("Close")).clicked() {
                 self.devices_open = false;
             }
         });
@@ -93,7 +94,7 @@ impl App {
             ChainTarget::SelectedTrack => self.selection.track.map(Owner::Track),
         };
         let Some(owner) = owner else {
-            ui.label(RichText::new("Select a track to see its devices.").weak());
+            ui.label(RichText::new(tr("Select a track to see its devices.")).weak());
             return;
         };
         let (title, kind, inserts) = match owner {
@@ -107,7 +108,7 @@ impl App {
             },
         };
         ui.label(
-            RichText::new(format!(
+            RichText::new(trf!(
                 "{title}: signal flows left to right. Drag effects or instruments here from the browser."
             ))
             .small()
@@ -124,8 +125,8 @@ impl App {
                         }
                         if count < fnoob_core::midi_fx::MAX_MIDI_EFFECTS {
                             Self::card(ui, 130.0, |ui| {
-                                ui.label(RichText::new("MIDI effect").weak());
-                                ui.menu_button("+ MIDI Effect", |ui| {
+                                ui.label(RichText::new(tr("MIDI effect")).weak());
+                                ui.menu_button(tr("+ MIDI Effect"), |ui| {
                                     for effect in fnoob_core::midi_fx::MidiEffect::all() {
                                         if ui.button(effect.label()).clicked() {
                                             self.edit(|p| {
@@ -158,7 +159,7 @@ impl App {
                         ui.painter().text(
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
-                            "Drop Audio Effects Here",
+                            tr("Drop Audio Effects Here"),
                             egui::FontId::proportional(13.0),
                             ui.visuals().weak_text_color(),
                         );
@@ -240,7 +241,7 @@ impl App {
                 if ui.small_button(">").clicked() {
                     moved = Some(index + 1);
                 }
-                if ui.small_button("Remove").clicked() {
+                if ui.small_button(tr("Remove")).clicked() {
                     remove = true;
                 }
             });
@@ -248,7 +249,7 @@ impl App {
             match &mut next {
                 MidiEffect::Chord { shifts } => {
                     ui.label(
-                        RichText::new("Semitones added to every note (0 = off)")
+                        RichText::new(tr("Semitones added to every note (0 = off)"))
                             .small()
                             .weak(),
                     );
@@ -269,14 +270,18 @@ impl App {
                         });
                     egui::ComboBox::from_id_salt(("midi_scale_kind", track, index))
                         .width(110.0)
-                        .selected_text(kind.label())
+                        .selected_text(tr(kind.label()))
                         .show_ui(ui, |ui| {
                             for option in fnoob_core::scale::ScaleKind::ALL {
-                                responses.push(ui.selectable_value(kind, option, option.label()));
+                                responses.push(ui.selectable_value(
+                                    kind,
+                                    option,
+                                    tr(option.label()),
+                                ));
                             }
                         });
                     ui.label(
-                        RichText::new("Notes outside the scale move down to it")
+                        RichText::new(tr("Notes outside the scale move down to it"))
                             .small()
                             .weak(),
                     );
@@ -289,25 +294,29 @@ impl App {
                 } => {
                     ui.horizontal_wrapped(|ui| {
                         for option in ArpStyle::ALL {
-                            responses.push(ui.selectable_value(style, option, option.label()));
+                            responses.push(ui.selectable_value(style, option, tr(option.label())));
                         }
                     });
                     egui::ComboBox::from_id_salt(("arp_rate", track, index))
                         .width(64.0)
-                        .selected_text(rate.label())
+                        .selected_text(tr(rate.label()))
                         .show_ui(ui, |ui| {
                             for option in fnoob_core::model::Grid::ALL
                                 .into_iter()
                                 .chain(fnoob_core::model::Grid::TRIPLETS)
                                 .filter(|g| g.bars().is_none())
                             {
-                                responses.push(ui.selectable_value(rate, option, option.label()));
+                                responses.push(ui.selectable_value(
+                                    rate,
+                                    option,
+                                    tr(option.label()),
+                                ));
                             }
                         });
-                    responses.push(ui.add(egui::Slider::new(octaves, 1..=4).text("Octaves")));
-                    responses.push(ui.add(egui::Slider::new(gate, 0.05..=1.0).text("Gate")));
+                    responses.push(ui.add(egui::Slider::new(octaves, 1..=4).text(tr("Octaves"))));
+                    responses.push(ui.add(egui::Slider::new(gate, 0.05..=1.0).text(tr("Gate"))));
                     ui.label(
-                        RichText::new("Plays held notes one by one while the song plays")
+                        RichText::new(tr("Plays held notes one by one while the song plays"))
                             .small()
                             .weak(),
                     );
@@ -617,7 +626,7 @@ impl App {
         use fnoob_core::keymap::{Command, shortcut_label};
         let mut chosen = None;
         for (text, command) in commands {
-            let mut button = egui::Button::new(*text);
+            let mut button = egui::Button::new(tr(text));
             if let Some(label) = shortcut_label(*command) {
                 button = button.shortcut_text(label);
             }
@@ -638,17 +647,17 @@ impl App {
         let Some(instrument) = instrument else {
             let mut chosen = None;
             Self::card(ui, 200.0, |ui| {
-                ui.label(RichText::new("Drop an Instrument Here").weak());
+                ui.label(RichText::new(tr("Drop an Instrument Here")).weak());
                 ui.label(
-                    RichText::new("This track has no instrument, so it makes no sound.")
+                    RichText::new(tr("This track has no instrument, so it makes no sound."))
                         .small()
                         .weak(),
                 );
-                ui.menu_button("+ Instrument", |ui| self.instrument_menu(ui, track));
+                ui.menu_button(tr("+ Instrument"), |ui| self.instrument_menu(ui, track));
                 if self.device_clipboard.is_some()
                     && ui
-                        .button("Paste")
-                        .on_hover_text("Paste the copied device")
+                        .button(tr("Paste"))
+                        .on_hover_text(tr("Paste the copied device"))
                         .clicked()
                 {
                     chosen = Some(Command::Paste);
@@ -693,7 +702,7 @@ impl App {
                 });
             }
             ui.horizontal(|ui| {
-                ui.menu_button("Change", |ui| self.instrument_menu(ui, track));
+                ui.menu_button(tr("Change"), |ui| self.instrument_menu(ui, track));
             });
             ui.separator();
             match instrument {
@@ -730,12 +739,12 @@ impl App {
         };
         ui.label(RichText::new(format).small().weak());
         if let Some(problem) = self.plugins.problem(slot.id) {
-            ui.colored_label(ui.visuals().warn_fg_color, problem);
+            ui.colored_label(ui.visuals().warn_fg_color, crate::lang::trs(problem));
         }
         if ui
             .add_enabled(
                 self.is_plugin_loaded(slot.id),
-                egui::Button::new("Open editor"),
+                egui::Button::new(tr("Open editor")),
             )
             .clicked()
         {
@@ -788,19 +797,19 @@ impl App {
             ui.horizontal(|ui| {
                 if ui
                     .add_enabled(index > 0, egui::Button::new("<").small())
-                    .on_hover_text("Move left")
+                    .on_hover_text(tr("Move left"))
                     .clicked()
                 {
                     self.move_insert(owner, index, index - 1);
                 }
                 if ui
                     .add_enabled(index + 1 < count, egui::Button::new(">").small())
-                    .on_hover_text("Move right")
+                    .on_hover_text(tr("Move right"))
                     .clicked()
                 {
                     self.move_insert(owner, index, index + 1);
                 }
-                ui.menu_button("Replace", |ui| {
+                ui.menu_button(tr("Replace"), |ui| {
                     for effect in BuiltinEffect::all() {
                         if ui.button(effect.label()).clicked() {
                             self.set_builtin_insert(owner, index, effect);
@@ -813,7 +822,7 @@ impl App {
                         ui.close();
                     }
                 });
-                if ui.small_button("Remove").clicked() {
+                if ui.small_button(tr("Remove")).clicked() {
                     self.set_insert(owner, index, None);
                 }
             });
@@ -900,14 +909,14 @@ impl App {
         let name = |source: Option<Id>| {
             source
                 .and_then(|id| self.project.track(id))
-                .map_or_else(|| "Off".to_owned(), |t| t.name.clone())
+                .map_or_else(|| tr("Off").to_owned(), |t| t.name.clone())
         };
         let mut chosen = slot.sidechain;
         let options: Vec<Option<Id>> = std::iter::once(None)
             .chain(self.project.sidechain_sources(own).into_iter().map(Some))
             .collect();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Sidechain").small());
+            ui.label(RichText::new(tr("Sidechain")).small());
             let combo = egui::ComboBox::from_id_salt(("sidechain", slot.id))
                 .width(90.0)
                 .selected_text(name(slot.sidechain))
@@ -933,8 +942,8 @@ impl App {
 
     fn add_card(&mut self, ui: &mut Ui, owner: Owner, index: usize) {
         Self::card(ui, 140.0, |ui| {
-            ui.label(RichText::new("Add effect").weak());
-            ui.menu_button("+ Built-in", |ui| {
+            ui.label(RichText::new(tr("Add effect")).weak());
+            ui.menu_button(tr("+ Built-in"), |ui| {
                 for effect in BuiltinEffect::all() {
                     if ui.button(effect.label()).clicked() {
                         self.set_builtin_insert(owner, index, effect);
@@ -942,7 +951,7 @@ impl App {
                     }
                 }
             });
-            ui.menu_button("+ Plugin", |ui| {
+            ui.menu_button(tr("+ Plugin"), |ui| {
                 if let Some(entry) = self.plugin_choices(ui, false) {
                     self.set_insert(owner, index, Some(&entry));
                     ui.close();

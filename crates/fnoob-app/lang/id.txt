@@ -1,0 +1,934 @@
+{} minutes ago	{1} menit lalu
+1 minute ago	1 menit lalu
+{} hours ago	{1} jam lalu
+1 hour ago	1 jam lalu
+{} days ago	{1} hari lalu
+1 day ago	1 hari lalu
+No Output	Tanpa Output
+8 Bars	8 Bar
+4 Bars	4 Bar
+2 Bars	2 Bar
+Beat	Ketukan
+Up	Naik
+Down	Turun
+Up/Down	Naik/Turun
+Up and Down	Naik dan Turun
+Rise	Naik
+Fall	Turun
+Arch	Lengkung
+Valley	Lembah
+Wave	Gelombang
+No action	Tanpa aksi
+Play again	Putar lagi
+Previous	Sebelumnya
+Next	Berikutnya
+First	Pertama
+Last	Terakhir
+Any	Acak
+Other	Lainnya
+Toggle	Ganti
+1/8 dotted	1/8 titik
+no audio device found	tidak ada perangkat audio
+audio device not found: {}	perangkat audio tidak ditemukan: {1}
+no MIDI input found	tidak ada input MIDI
+MIDI input not found: {}	input MIDI tidak ditemukan: {1}
+Not in the file: {}.	Tidak ada di file: {1}.
+Missing audio: {}.	Audio tidak ada: {1}.
+Quantize	Quantize
+Loop	Loop
+Browser	Browser
+Mixer	Mixer
+In/Out	In/Out
+Sends	Sends
+Returns	Returns
+Take Lanes	Take Lanes
+Timeline	Timeline
+Clip Grid	Clip Grid
+MIDI	MIDI
+Grid	Grid
+Global	Global
+Main	Main
+Ratio	Ratio
+Velocity	Velocity
+ dB	 dB
+ ms	 ms
+ bars	 bar
+Removed device	Perangkat terhapus
+ ticks	 tick
+{}. Using default settings.	{1*}. Memakai setelan bawaan.
+APPDATA is not set. Settings will not be saved.	APPDATA tidak diatur. Setelan tidak akan disimpan.
+Playback is blocked: the project runs at {} Hz but the device runs at {} Hz. Choose a device at {} Hz.	Pemutaran diblokir: proyek berjalan di {1} Hz tetapi perangkat di {2} Hz. Pilih perangkat dengan {3} Hz.
+Project sample rate is {} Hz but the device runs at {} Hz.	Sample rate proyek {1} Hz tetapi perangkat berjalan di {2} Hz.
+Audio engine is not responding.	Mesin audio tidak merespons.
+Bar grids have no triplet form.	Grid bar tidak punya bentuk triplet.
+A project can have at most 8 return tracks.	Satu proyek paling banyak punya 8 track return.
+Freeze the track first, then flatten it.	Freeze track dulu, lalu flatten.
+Select tracks that sit in the same group (or in none), then group them.	Pilih track yang berada di grup yang sama (atau tanpa grup), lalu kelompokkan.
+Select a group track to ungroup it.	Pilih track grup untuk membubarkannya.
+Paste needs a track of the same kind.	Tempel butuh track dengan jenis yang sama.
+Open project folder (.fnoob)	Buka folder proyek (.fnoob)
+{} has no {}.	{1} tidak punya {2}.
+Save project as	Simpan proyek sebagai
+{} is a file, not a project folder.	{1} adalah file, bukan folder proyek.
+Save failed: {}	Gagal menyimpan: {1*}
+Saved {}	Tersimpan: {1}
+File	Berkas
+New Project	Proyek Baru
+Open Project...	Buka Proyek...
+Open Recent Project	Buka Proyek Terakhir
+Import Audio File...	Impor File Audio...
+Import MIDI File...	Impor File MIDI...
+Import DAWproject...	Impor DAWproject...
+Move Unused Audio Files...	Pindahkan File Audio Tak Terpakai...
+Save Project	Simpan Proyek
+Save Project As...	Simpan Proyek Sebagai...
+Project Versions...	Versi Proyek...
+Save as Template	Simpan sebagai Template
+Default Set	Set Awal
+Save Current as Default Set	Jadikan Proyek Ini Set Awal
+Use Built-in Default Set	Pakai Set Awal Bawaan
+Export Audio...	Ekspor Audio...
+Export MIDI Clip...	Ekspor Clip MIDI...
+Export DAWproject...	Ekspor DAWproject...
+Project Settings...	Setelan Proyek...
+Quit	Keluar
+Edit	Edit
+Undo	Urungkan
+Redo	Ulangi
+Cut	Potong
+Copy	Salin
+Paste	Tempel
+Duplicate	Duplikat
+Delete	Hapus
+Activate/Deactivate Clip(s)	Aktifkan/Nonaktifkan Clip
+Select All	Pilih Semua
+Loop Selection	Loop Pilihan
+Group Tracks	Kelompokkan Track
+Ungroup Tracks	Bubarkan Grup Track
+Cut Time	Potong Waktu
+Paste Time	Tempel Waktu
+Duplicate Time	Duplikat Waktu
+Delete Time	Hapus Waktu
+Rename	Ganti Nama
+Mute Track	Mute Track
+Solo Track	Solo Track
+Arm Track	Arm Track
+Freeze / Unfreeze Track	Freeze / Unfreeze Track
+Freeze and Flatten Track	Freeze dan Flatten Track
+Split	Belah
+Consolidate	Konsolidasi
+Crop Clip(s)	Crop Clip
+Reverse Clip(s)	Balik Arah Clip
+Repeat Clip(s)	Ulang Clip
+Nudge Left	Geser ke Kiri
+Nudge Right	Geser ke Kanan
+Quantize Settings...	Setelan Quantize...
+Extract Groove	Ambil Groove
+Create	Buat
+Insert Audio Track	Sisipkan Track Audio
+Insert MIDI Track	Sisipkan Track MIDI
+Insert Return Track	Sisipkan Track Return
+Insert Several Tracks...	Sisipkan Beberapa Track...
+Insert Scene	Sisipkan Scene
+Insert Silence	Sisipkan Keheningan
+Capture and Insert Scene	Tangkap dan Sisipkan Scene
+Insert Empty MIDI Clip	Sisipkan Clip MIDI Kosong
+Capture MIDI	Tangkap MIDI
+Create Fade	Buat Fade
+Add Locator	Tambah Locator
+Playback	Putar
+Play / Stop	Putar / Berhenti
+Continue Playback	Lanjutkan Pemutaran
+Play From Insert Marker	Putar dari Penanda Sisip
+Return Play Position to 1.1.1	Kembalikan Posisi ke 1.1.1
+Move Insert Marker to Playhead	Pindahkan Penanda Sisip ke Playhead
+Record	Rekam
+Record to Clip Grid	Rekam ke Clip Grid
+Metronome	Metronom
+Count-In	Hitungan Awal
+Back to Timeline	Kembali ke Timeline
+View	Tampilan
+Toggle Timeline / Clip Grid	Ganti Timeline / Clip Grid
+Clip View	Tampilan Clip
+Device View	Tampilan Perangkat
+Toggle Clip / Device View	Ganti Tampilan Clip / Perangkat
+MIDI Map Mode	Mode MIDI Map
+Detail Area	Area Detail
+Show the crossfader and the A and B buttons in the mixer of the Clip Grid.	Tampilkan crossfader serta tombol A dan B di mixer Clip Grid.
+CPU per Track	CPU per Track
+Show how much of the audio processing time each track uses.	Tampilkan berapa banyak waktu pemrosesan audio yang dipakai tiap track.
+Automation	Otomasi
+Zoom In	Perbesar
+Zoom Out	Perkecil
+Zoom to Selection	Zoom ke Pilihan
+Zoom Back	Zoom Kembali
+Fit Song	Muat Seluruh Lagu
+Follow	Ikuti
+Navigate	Navigasi
+Previous Track	Track Sebelumnya
+Next Track	Track Berikutnya
+Previous Locator	Locator Sebelumnya
+Next Locator	Locator Berikutnya
+Options	Opsi
+Crossfade Overlapping Clips	Crossfade Clip yang Bertumpuk
+Where audio clips on a track overlap, fade one into the other	Di tempat clip audio pada satu track bertumpuk, fade dari satu ke yang lain
+Computer MIDI Keyboard	Keyboard Komputer sebagai MIDI
+Highlight Scales	Sorot Tangga Nada
+Narrow Grid	Persempit Grid
+Widen Grid	Perlebar Grid
+Triplet Grid	Grid Triplet
+Snap to Grid	Snap ke Grid
+Draw Mode	Mode Gambar
+MIDI Arrangement Overdub	Overdub MIDI di Arrangement
+Plugin Manager...	Pengelola Plugin...
+Language	Bahasa
+Audio and MIDI Settings...	Setelan Audio dan MIDI...
+Audio and MIDI Settings	Setelan Audio dan MIDI
+Output device	Perangkat output
+System default	Bawaan sistem
+Missing: {}	Tidak ada: {1}
+Input device	Perangkat input
+Off	Mati
+Buffer size	Ukuran buffer
+Device default	Bawaan perangkat
+{} samples	{1} sampel
+Recording format	Format rekaman
+Latency: output {} ms, input {} ms. Recordings are shifted by {} samples.	Latensi: output {1} ms, input {2} ms. Rekaman digeser {3} sampel.
+Refresh list	Segarkan daftar
+Reopen devices	Buka ulang perangkat
+MIDI input	Input MIDI
+First available	Yang pertama tersedia
+Connected: {}	Terhubung: {1}
+Not connected	Tidak terhubung
+Refresh MIDI	Segarkan MIDI
+New Tracks	Track Baru
+Instrument	Instrumen
+Audio	Audio
+Number of tracks	Jumlah track
+Cancel	Batal
+Unsaved changes	Perubahan belum disimpan
+Save changes to "{}"?	Simpan perubahan pada "{1}"?
+Save	Simpan
+Don't Save	Jangan Simpan
+Audio device problem: {}. Reopen it in Audio and MIDI Settings.	Masalah perangkat audio: {1}. Buka ulang di Setelan Audio dan MIDI.
+Audio input problem: {}. Reopen it in Audio and MIDI Settings.	Masalah input audio: {1}. Buka ulang di Setelan Audio dan MIDI.
+Audio input: {}	Input audio: {1*}
+Some audio files cannot be played. {}	Sebagian file audio tidak bisa diputar. {1}
+Audio is recorded into the project folder, so save the project first.	Audio direkam ke folder proyek, jadi simpan proyek dulu.
+The project has no folder.	Proyek tidak punya folder.
+No audio input is open. Choose one in Audio and MIDI Settings.	Tidak ada input audio yang terbuka. Pilih satu di Setelan Audio dan MIDI.
+{}: input channel {} is not available on this device.	{1}: channel input {2} tidak tersedia di perangkat ini.
+Recording failed: {}	Gagal merekam: {1*}
+No audio was recorded.	Tidak ada audio yang terekam.
+The recording was shorter than the latency.	Rekaman lebih pendek dari latensi.
+Recorded audio, but {} frames were lost. Try a larger buffer.	Audio terekam, tetapi {1} frame hilang. Coba buffer yang lebih besar.
+Recorded {} s of audio.	{1} dtk audio terekam.
+Recorded {} s of audio (latency shift {} frames).	{1} dtk audio terekam (geser latensi {2} frame).
+Import audio files	Impor file audio
+Audio files	File audio
+Nothing to consolidate.	Tidak ada yang bisa dikonsolidasi.
+Consolidated audio is saved in the project folder, so save the project first.	Audio hasil konsolidasi disimpan di folder proyek, jadi simpan proyek dulu.
+Save the project first.	Simpan proyek dulu.
+Only audio tracks can be consolidated into audio.	Hanya track audio yang bisa dikonsolidasi menjadi audio.
+Cannot write the consolidated audio. {}	Tidak bisa menulis audio hasil konsolidasi. {1}
+The consolidated clip could not be placed.	Clip hasil konsolidasi tidak bisa ditempatkan.
+The clip is gone.	Clip sudah tidak ada.
+Only audio clips need a reversed file.	Hanya clip audio yang butuh file terbalik.
+The audio file of this clip is not loaded.	File audio clip ini belum dimuat.
+Reversed audio is saved in the project folder, so save the project first.	Audio terbalik disimpan di folder proyek, jadi simpan proyek dulu.
+Cannot write the reversed audio. {}	Tidak bisa menulis audio terbalik. {1}
+Samples are copied into the project folder, so save the project first.	Sampel disalin ke folder proyek, jadi simpan proyek dulu.
+Cannot load sample. {}	Tidak bisa memuat sampel. {1*}
+Audio is copied into the project folder, so save the project first.	Audio disalin ke folder proyek, jadi simpan proyek dulu.
+Imported {} audio files.	{1} file audio diimpor.
+Imported {} audio files. Skipped: {}	{1} file audio diimpor. Dilewati: {2}
+cannot copy {}: {}	tidak bisa menyalin {1}: {2}
+Loop area {} to {}	Area loop {1} sampai {2}
+Whole song plus a 2 second tail	Seluruh lagu ditambah ekor 2 detik
+Exported {} stems to {}	{1} stem diekspor ke {2}
+There is nothing to bounce.	Tidak ada yang bisa di-bounce.
+Bounce failed: {}	Bounce gagal: {1*}
+{} is no longer frozen.	{1} tidak lagi di-freeze.
+Group tracks cannot be frozen; freeze their tracks.	Track grup tidak bisa di-freeze; freeze track di dalamnya.
+This track plays on external hardware. Record the hardware on an audio track instead.	Track ini berbunyi di perangkat keras luar. Rekam perangkat itu di track audio.
+This track has no clips to freeze.	Track ini tidak punya clip untuk di-freeze.
+Frozen audio is kept in the project folder, so save the project first.	Audio freeze disimpan di folder proyek, jadi simpan proyek dulu.
+Freeze failed: {}	Freeze gagal: {1*}
+Track frozen. Its devices are off until you unfreeze it.	Track di-freeze. Perangkatnya mati sampai kamu unfreeze.
+Bounce to WAV	Bounce ke WAV
+{} seconds, stereo, {} Hz	{1} detik, stereo, {2} Hz
+The project has no regions to bounce.	Proyek tidak punya region untuk di-bounce.
+Render	Hasil
+Main mix	Mix utama
+All tracks (stems)	Semua track (stem)
+One file per track, with its effects, fader and sends. Files go into a folder you pick.	Satu file per track, dengan efek, fader, dan send-nya. File masuk ke folder yang kamu pilih.
+Muted tracks are left out. The metronome is not included.	Track yang di-mute tidak ikut. Metronom tidak disertakan.
+Folder for the stems	Folder untuk stem
+WAV audio	Audio WAV
+Freezing...	Sedang freeze...
+Exporting stem {} of {}...	Mengekspor stem {1} dari {2}...
+Bouncing...	Sedang bounce...
+cancelled	dibatalkan
+Freeze cancelled.	Freeze dibatalkan.
+Stem export cancelled after {} of {} files.	Ekspor stem dibatalkan setelah {1} dari {2} file.
+Stem export failed: {}	Ekspor stem gagal: {1*}
+Bounced to {}	Hasil bounce: {1}
+Bounce cancelled.	Bounce dibatalkan.
+No place to keep templates on this computer.	Tidak ada tempat untuk menyimpan template di komputer ini.
+Saved as a template. Audio clips and samples are not kept in templates.	Tersimpan sebagai template. Clip audio dan sampel tidak disimpan di template.
+Saved as a template.	Tersimpan sebagai template.
+Cannot save the template. {}	Tidak bisa menyimpan template. {1}
+No place to keep the default set on this computer.	Tidak ada tempat untuk menyimpan set awal di komputer ini.
+New projects now start from this set. Audio clips and samples are not kept.	Proyek baru kini dimulai dari set ini. Clip audio dan sampel tidak disimpan.
+New projects now start from this set.	Proyek baru kini dimulai dari set ini.
+Cannot save the default set. {}	Tidak bisa menyimpan set awal. {1}
+New projects already use the built-in set.	Proyek baru sudah memakai set bawaan.
+New projects use the built-in set again.	Proyek baru memakai set bawaan lagi.
+Cannot remove the default set. {}	Tidak bisa menghapus set awal. {1}
+Cannot open the template. {}	Tidak bisa membuka template. {1}
+{} s, {} channel(s)	{1} dtk, {2} channel
+Cannot preview: {}	Tidak bisa memutar pratinjau: {1*}
+All insert slots on this track are full.	Semua slot insert di track ini penuh.
+This track already has 4 MIDI effects.	Track ini sudah punya 4 efek MIDI.
+Add to the selected track	Tambahkan ke track terpilih
+Stop	Berhenti
+Play	Putar
+Preview	Pratinjau
+Search	Cari
+Search every category. Leave empty to browse one category.	Cari di semua kategori. Kosongkan untuk melihat satu kategori.
+Categories	Kategori
+🎹 Instruments	🎹 Instrumen
+🥁 Drums	🥁 Drum
+🎚 Audio Effects	🎚 Efek Audio
+🎼 MIDI Effects	🎼 Efek MIDI
+🔌 Plug-ins	🔌 Plug-in
+🎵 Samples	🎵 Sampel
+📄 Templates	📄 Template
+Places	Tempat
+Remove from Places	Hapus dari Tempat
+Add Folder...	Tambah Folder...
+Add a folder of samples to Places.	Tambahkan folder sampel ke Tempat.
+Add sample folder	Tambah folder sampel
+Refresh	Segarkan
+Built-in effect	Efek bawaan
+MIDI effect for MIDI tracks	Efek MIDI untuk track MIDI
+16 one-shot pads	16 pad sekali bunyi
+Start a new project from this template	Mulai proyek baru dari template ini
+Instruments	Instrumen
+Drums	Drum
+Audio Effects	Efek Audio
+MIDI Effects	Efek MIDI
+Plug-ins	Plug-in
+Samples	Sampel
+Templates	Template
+No plug-ins found. Open File > Plugin Manager.	Plug-in tidak ditemukan. Buka Opsi > Pengelola Plugin.
+No WAV files. Use Add Folder... under Places.	Tidak ada file WAV. Pakai Tambah Folder... di bawah Tempat.
+No templates yet. Use File > Save as Template.	Belum ada template. Pakai Berkas > Simpan sebagai Template.
+Nothing here.	Tidak ada apa-apa di sini.
+Devices	Perangkat
+Selected track	Track terpilih
+Close	Tutup
+Select a track to see its devices.	Pilih track untuk melihat perangkatnya.
+{}: signal flows left to right. Drag effects or instruments here from the browser.	{1*}: sinyal mengalir dari kiri ke kanan. Seret efek atau instrumen ke sini dari browser.
+MIDI effect	Efek MIDI
++ MIDI Effect	+ Efek MIDI
+Drop Audio Effects Here	Taruh Efek Audio di Sini
+All insert slots are full.	Semua slot insert penuh.
+Instruments go on instrument tracks.	Instrumen hanya untuk track instrumen.
+Drop effects or instruments here.	Taruh efek atau instrumen di sini.
+Remove	Hapus
+Semitones added to every note (0 = off)	Semitone yang ditambahkan ke tiap not (0 = mati)
+Notes outside the scale move down to it	Not di luar tangga nada turun ke nada terdekat di dalamnya
+Octaves	Oktaf
+Plays held notes one by one while the song plays	Memainkan not yang ditahan satu per satu selama lagu berjalan
+Device on/off: click to switch this device on or off.	Perangkat hidup/mati: klik untuk menyalakan atau mematikan perangkat ini.
+Instruments go on MIDI tracks.	Instrumen hanya untuk track MIDI.
+Copy or cut a device first.	Salin atau potong perangkat dulu.
+Drop an Instrument Here	Taruh Instrumen di Sini
+This track has no instrument, so it makes no sound.	Track ini tidak punya instrumen, jadi tidak berbunyi.
++ Instrument	+ Instrumen
+Paste the copied device	Tempel perangkat yang disalin
+Instrument title: click to select it, then Delete, Ctrl+X, Ctrl+C or Ctrl+V. Right-click for more.	Judul instrumen: klik untuk memilih, lalu Delete, Ctrl+X, Ctrl+C, atau Ctrl+V. Klik kanan untuk pilihan lain.
+Change	Ganti
+CLAP plugin	Plugin CLAP
+VST3 plugin	Plugin VST3
+Open editor	Buka editor
+Device title: click to select it, then Delete, Ctrl+X, Ctrl+C, Ctrl+V or Ctrl+D. Drag it to move the device. Right-click for more.	Judul perangkat: klik untuk memilih, lalu Delete, Ctrl+X, Ctrl+C, Ctrl+V, atau Ctrl+D. Seret untuk memindahkan perangkat. Klik kanan untuk pilihan lain.
+Move left	Pindah ke kiri
+Move right	Pindah ke kanan
+Replace	Ganti
+Sidechain: the level of this track drives the effect instead of its own sound.	Sidechain: level track ini mengendalikan efek, bukan suaranya sendiri.
+Add effect	Tambah efek
++ Built-in	+ Bawaan
+Show or hide the browser.	Tampilkan atau sembunyikan browser.
+Tap tempo: click in time with the music to set the tempo.	Tap tempo: klik mengikuti ketukan musik untuk mengatur tempo.
+Tempo in beats per minute. Drag or double-click to type.	Tempo dalam ketukan per menit. Seret, atau klik dua kali untuk mengetik.
+Tempo down by 1 BPM (Shift: 0.1).	Turunkan tempo 1 BPM (Shift: 0,1).
+Tempo up by 1 BPM (Shift: 0.1).	Naikkan tempo 1 BPM (Shift: 0,1).
+Time signature: beats per bar.	Tanda birama: ketukan per bar.
+Click	Klik
+Metronome.	Metronom.
+In: off	In: mati
+Count-in: bars of clicks before recording starts.	Hitungan awal: jumlah bar klik sebelum rekaman mulai.
+Launch quantization: clips and scenes start on this grid.	Quantize peluncuran: clip dan scene mulai di grid ini.
+Follow: scroll the timeline with the playhead.	Ikuti: gulir timeline mengikuti playhead.
+count-in	hitungan awal
+Song position in bars, beats and sixteenths.	Posisi lagu dalam bar, ketukan, dan seperenam belas.
+Play.	Putar.
+Stop. Press again to go back to the start.	Berhenti. Tekan lagi untuk kembali ke awal.
+Record on armed tracks.	Rekam di track yang di-arm.
+MIDI Arrangement Overdub: new MIDI recordings merge with the clips already there instead of replacing them.	Overdub MIDI di Arrangement: rekaman MIDI baru digabung dengan clip yang sudah ada, bukan menggantikannya.
+Automation Arm: while playing, moving a track's volume or pan records it as automation.	Arm Otomasi: saat lagu berjalan, menggerakkan volume atau pan track akan merekamnya sebagai otomasi.
+Re-enable	Aktifkan lagi
+Re-Enable Automation: tracks whose volume or pan you moved by hand follow their automation again.	Aktifkan Lagi Otomasi: track yang volume atau pan-nya kamu ubah dengan tangan kembali mengikuti otomasinya.
+Capture	Tangkap
+Capture MIDI: turn what you just played into a clip.	Tangkap MIDI: jadikan yang baru saja kamu mainkan sebuah clip.
+Draw	Gambar
+Draw mode: click to add notes and clips.	Mode gambar: klik untuk menambah not dan clip.
+MIDI Map Mode: link knobs and buttons on a MIDI controller to controls (Ctrl+M).	Mode MIDI Map: hubungkan kenop dan tombol di pengendali MIDI ke kontrol (Ctrl+M).
+Computer MIDI keyboard: play notes with the letter keys.	Keyboard komputer sebagai MIDI: mainkan not dengan tombol huruf.
+Audio processing load. Above 100% the sound breaks up.	Beban pemrosesan audio. Di atas 100% suara putus-putus.
+Timeline view: arrange regions over time.	Tampilan timeline: susun region menurut waktu.
+Clip grid view: launch clips and scenes.	Tampilan clip grid: luncurkan clip dan scene.
+Grid size for snapping and editing.	Ukuran grid untuk snap dan penyuntingan.
+Snap	Snap
+Snap to grid.	Snap ke grid.
+Key	Nada
+Scale mode: highlight the notes of the chosen key in the piano roll.	Mode tangga nada: sorot not dari nada dasar yang dipilih di piano roll.
+Root note of the scale.	Nada dasar tangga nada.
+Scale name.	Nama tangga nada.
+Punch in: recording starts at the start of the loop.	Punch in: rekaman mulai di awal loop.
+Loop the loop area.	Ulangi area loop.
+Punch out: recording stops at the end of the loop.	Punch out: rekaman berhenti di akhir loop.
+Loop start (bar).	Awal loop (bar).
+Loop length in bars.	Panjang loop dalam bar.
+Time Selection   Start: {}   End: {}   Length: {} (Duration: {})	Pilihan Waktu   Awal: {1}   Akhir: {2}   Panjang: {3} (Durasi: {4})
+Insert Mark {} (Time: {})	Penanda Sisip {1} (Waktu: {2})
+Point at a control to learn what it does.	Arahkan kursor ke sebuah kontrol untuk tahu fungsinya.
+{}  {} kHz  |  In: {}  |  MIDI: {}	{1}  {2} kHz  |  In: {3*}  |  MIDI: {4*}
+none	tidak ada
+No audio output	Tidak ada output audio
+Cannot write {}: {}	Tidak bisa menulis {1}: {2}
+Cannot open {}: {}	Tidak bisa membuka {1}: {2}
+Cannot import {}: {}	Tidak bisa mengimpor {1}: {2}
+audio file {}: {}	file audio {1}: {2}
+clip past the end of its audio (x{})	clip melewati akhir audionya (x{1})
+Import failed: {}	Impor gagal: {1}
+Wait until the current import or export is done.	Tunggu sampai impor atau ekspor yang berjalan selesai.
+Export DAWproject	Ekspor DAWproject
+Exporting DAWproject...	Mengekspor DAWproject...
+Import DAWproject	Impor DAWproject
+Save the imported project as	Simpan proyek hasil impor sebagai
+{} already exists. Choose a new name for the imported project.	{1} sudah ada. Pilih nama baru untuk proyek hasil impor.
+Importing DAWproject...	Mengimpor DAWproject...
+The import or export stopped early.	Impor atau ekspor berhenti sebelum selesai.
+Exported {}	Diekspor: {1}
+Export finished, with these limits	Ekspor selesai, dengan batasan ini
+Imported to {}	Diimpor ke {1}
+Import finished, these parts were skipped or changed	Impor selesai, bagian ini dilewati atau diubah
+Clip view: notes and settings of the selected clip (Shift+Tab).	Tampilan clip: not dan setelan clip terpilih (Shift+Tab).
+Device view: instrument and effects of the selected track (Shift+Tab).	Tampilan perangkat: instrumen dan efek track terpilih (Shift+Tab).
+Hide	Sembunyikan
+Hide this area (Ctrl+Alt+L).	Sembunyikan area ini (Ctrl+Alt+L).
+Select a clip to edit it here. Double-click an empty spot on an instrument track to make one.	Pilih clip untuk menyuntingnya di sini. Klik dua kali tempat kosong di track instrumen untuk membuat clip.
+Warp marker: drag to move this point of the audio in time. Right-click to delete it.	Penanda warp: seret untuk memindahkan titik audio ini dalam waktu. Klik kanan untuk menghapusnya.
+Warped clip: the grid shows beats. Double-click the audio to add a warp marker, then drag its yellow handle.	Clip ber-warp: grid menunjukkan ketukan. Klik dua kali audio untuk menambah penanda warp, lalu seret pegangan kuningnya.
+The audio file is missing.	File audio tidak ditemukan.
+Low cut (0 = off)	Low cut (0 = mati)
+Low gain	Gain low
+Low freq	Frek. low
+Mid gain	Gain mid
+Mid freq	Frek. mid
+Mid Q	Q mid
+High gain	Gain high
+High freq	Frek. high
+Time	Waktu
+Size	Ukuran
+Width	Lebar
+Gain	Gain
+LFO rate	Laju LFO
+LFO amount	Besar LFO
+Rate	Laju
+Depth	Kedalaman
+Hold	Tahan
+Floor	Lantai
+Invert L	Balik L
+Invert R	Balik R
+silent	senyap
+Envelopes	Envelope
+Clip envelopes: change volume, pan, sends or effects inside this clip only.	Envelope clip: ubah volume, pan, send, atau efek hanya di dalam clip ini.
+Clear	Kosongkan
+Delete every point of this envelope	Hapus semua titik envelope ini
+Click to add a point. The line shown now means no change to the track.	Klik untuk menambah titik. Garis yang tampil sekarang berarti tidak ada perubahan pada track.
+{}. Right-click for the curve or to delete.	{1*}. Klik kanan untuk bentuk kurva atau menghapus.
+Straight	Lurus
+Slow start	Awal lambat
+Fast start	Awal cepat
+Shape of the line from this point to the next	Bentuk garis dari titik ini ke titik berikutnya
+Delete point	Hapus titik
+Clip envelope: click to add a point, drag points to shape it. Values are added to the track setting.	Envelope clip: klik untuk menambah titik, seret titik untuk membentuknya. Nilainya ditambahkan ke setelan track.
+Position	Posisi
+Song position: bar.beat.sixteenth.tick. Drag, or click and type, for example 2.3.	Posisi lagu: bar.ketukan.seperenambelas.tick. Seret, atau klik lalu ketik, misalnya 2.3.
+Note	Not
+Pitch: drag, or click and type a name such as C#4 or a number from 0 to 127.	Nada: seret, atau klik lalu ketik nama seperti C#4 atau angka dari 0 sampai 127.
+Velocity from 1 to 127. Selected notes get the same value.	Velocity dari 1 sampai 127. Not terpilih mendapat nilai yang sama.
+Length	Panjang
+Length: bars.beats.sixteenths.ticks. Drag, or click and type, for example 0.1.	Panjang: bar.ketukan.seperenambelas.tick. Seret, atau klik lalu ketik, misalnya 0.1.
+Chance	Peluang
+How likely the note is to play each time. Selected notes get the same value.	Seberapa besar kemungkinan not berbunyi tiap kali. Not terpilih mendapat nilai yang sama.
++ Add	+ Tambah
+Add a note at the playhead, or at the start of the clip.	Tambah not di playhead, atau di awal clip.
+This clip has no notes. Press Add to make one.	Clip ini belum punya not. Tekan Tambah untuk membuatnya.
+This note starts after the end of the clip, so it does not play. Right-click deletes it.	Not ini mulai setelah akhir clip, jadi tidak berbunyi. Klik kanan menghapusnya.
+Click to select and hear the note, Shift-click for a range, Ctrl-click to add. Right-click deletes it.	Klik untuk memilih dan mendengar not, Shift-klik untuk rentang, Ctrl-klik untuk menambah. Klik kanan menghapusnya.
+less than a minute ago	kurang dari semenit lalu
+Autosave failed: {}	Simpan otomatis gagal: {1}
+Recover unsaved project	Pulihkan proyek yang belum disimpan
+"{}" was not saved when the app closed last time.	"{1}" belum disimpan saat aplikasi terakhir ditutup.
+Recover	Pulihkan
+Discard	Buang
+Newer autosave found	Ada simpanan otomatis yang lebih baru
+This project has an autosave from {}, newer than the last save.	Proyek ini punya simpanan otomatis dari {1}, lebih baru dari simpanan terakhir.
+Open autosave	Buka simpanan otomatis
+Open last save	Buka simpanan terakhir
+Project Settings	Setelan Proyek
+Sample rate: {} Hz	Sample rate: {1} Hz
+Not saved yet	Belum disimpan
+Count-in length	Panjang hitungan awal
+The project is not saved yet.	Proyek belum disimpan.
+Unused audio cannot be found because a version cannot be read: {}	Audio tak terpakai tidak bisa dicari karena ada versi yang tidak terbaca: {1}
+No unused audio files.	Tidak ada file audio tak terpakai.
+Unused audio files	File audio tak terpakai
+{} files in audio/ are not used by the project, its versions or its undo history. Move them to audio/{}/? Nothing is deleted.	{1} file di audio/ tidak dipakai oleh proyek, versinya, atau riwayat urungkan. Pindahkan ke audio/{2}/? Tidak ada yang dihapus.
+Move	Pindahkan
+Moved {} files to audio/{}/.	{1} file dipindahkan ke audio/{2}/.
+Could not move files: {}	Tidak bisa memindahkan file: {1}
+Note 	Not 
+ steps	 langkah
+accent every 	aksen tiap 
+Every how many steps a hit is accented. 0 turns accents off.	Tiap berapa langkah sebuah pukulan diberi aksen. 0 mematikan aksen.
+Hits	Pukulan
+How many steps play. Strong steps fill first.	Berapa langkah yang berbunyi. Langkah kuat terisi dulu.
+Variation	Variasi
+How far the hits move away from the strong steps	Seberapa jauh pukulan bergeser dari langkah kuat
+How often a hit becomes two quick ones	Seberapa sering satu pukulan menjadi dua yang cepat
+Accent velocity	Velocity aksen
+Draw the melody line. Left is the clip start, up is higher.	Gambar garis melodi. Kiri adalah awal clip, makin atas makin tinggi.
+Low 	Rendah 
+High 	Tinggi 
+In {}	Dalam {1}
+Use only notes of the song key	Pakai hanya not dari nada dasar lagu
+Density	Kerapatan
+How many grid steps get a note	Berapa langkah grid yang mendapat not
+Tie	Sambung
+How often a note is held into the next step	Seberapa sering not ditahan ke langkah berikutnya
+Jitter	Acak
+How far notes may stray from the line	Seberapa jauh not boleh menyimpang dari garis
+Generate Notes	Buat Not
+Open a MIDI clip to generate notes in it.	Buka clip MIDI untuk membuat not di dalamnya.
+Rhythm	Ritme
+Shape	Bentuk
+Step	Langkah
+Replaces the {} notes in the clip. Other notes stay.	Mengganti {1} not di clip. Not lain tetap.
+Replaces all notes in the clip.	Mengganti semua not di clip.
+Generate	Buat
+New Variation	Variasi Baru
+Roll the dice again with the same settings	Lempar dadu lagi dengan setelan yang sama
+These settings leave nothing to chance	Setelan ini tidak menyisakan unsur acak
+Groove shape: thin lines are the straight grid, bars show where notes land and how loud they are.	Bentuk groove: garis tipis adalah grid lurus, batang menunjukkan di mana not jatuh dan seberapa keras.
+None	Tidak ada
+Add to the project	Tambahkan ke proyek
+Groove: give the clip a rhythmic feel. The notes themselves do not change.	Groove: beri clip rasa ritmis. Not aslinya tidak berubah.
+Commit	Terapkan permanen
+Write the groove into the notes and turn it off	Tuliskan groove ke not lalu matikan groove
+Extract	Ambil
+Make a new groove from the timing and loudness of this clip	Buat groove baru dari waktu dan kekerasan clip ini
+This clip has no notes or hits to take a groove from.	Clip ini tidak punya not atau pukulan untuk diambil groove-nya.
+Added the groove "{}" to the Groove Pool.	Groove "{1}" ditambahkan ke Groove Pool.
+Select a clip to extract its groove.	Pilih clip untuk mengambil groove-nya.
+Groove amount: how strongly every groove in the project is applied.	Besar groove: seberapa kuat semua groove di proyek diterapkan.
+Add Groove	Tambah Groove
+Extract from Clip	Ambil dari Clip
+Make a groove from the selected clip	Buat groove dari clip terpilih
+No grooves yet. Add one, or extract one from a clip.	Belum ada groove. Tambahkan satu, atau ambil dari clip.
+Name	Nama
+Timing	Waktu
+Random	Acak
+Pull notes to the straight grid before the groove moves them	Tarik not ke grid lurus sebelum digeser groove
+How much of the groove's timing is used	Seberapa banyak pergeseran waktu groove yang dipakai
+Move notes by a small random time	Geser not dengan waktu acak kecil
+How much of the groove's loudness is used. Below zero turns it around.	Seberapa banyak kekerasan groove yang dipakai. Di bawah nol berarti dibalik.
+Apply	Terapkan
+Use this groove on the selected MIDI clips	Pakai groove ini pada clip MIDI terpilih
+Remove this groove from the project and its clips	Hapus groove ini dari proyek dan clip-clipnya
+Warp: the clip follows the song tempo. Set the tempo the audio was played at.	Warp: clip mengikuti tempo lagu. Atur tempo asli audio saat dimainkan.
+Tempo the audio was played at	Tempo asli audio saat dimainkan
+Detect	Deteksi
+Guess the tempo the audio was played at	Tebak tempo asli audio
+No steady beat was found in this clip.	Tidak ditemukan ketukan yang stabil di clip ini.
+Half the original tempo: the clip plays twice as long	Setengah tempo asli: clip berbunyi dua kali lebih lama
+Double the original tempo: the clip plays half as long	Dua kali tempo asli: clip berbunyi setengah lebih singkat
+Stretch: change the speed and keep the pitch	Stretch: ubah kecepatan, nada tetap
+Beats: cut the audio at each hit and play every slice at its own speed; best for drums	Beats: potong audio di tiap pukulan dan putar tiap potongan dengan kecepatan aslinya; paling cocok untuk drum
+Repitch: speed and pitch change together, like a turntable	Repitch: kecepatan dan nada berubah bersama, seperti piringan hitam
+Position {}	Posisi {1}
+Set	Atur
+Move the clip to the insert marker	Pindahkan clip ke penanda sisip
+Length {}	Panjang {1}
+End the clip at the insert marker	Akhiri clip di penanda sisip
+Signature {}/{}	Birama {1}/{2}
+Repeat the start of the clip over its whole length	Ulangi awal clip sepanjang clip
+ beats	 ketukan
+Duplicate Loop	Duplikat Loop
+Copy the loop (or the whole clip) after itself and make it twice as long	Salin loop (atau seluruh clip) tepat di belakangnya sehingga dua kali lebih panjang
+Start (beats)	Awal (ketukan)
+Length (beats)	Panjang (ketukan)
+Muted	Di-mute
+{} notes	{1} not
+Open in Piano Roll	Buka di Piano Roll
+Split at playhead	Belah di playhead
+Repeat	Ulang
+(empty)	(kosong)
+Load sample	Muat sampel
+Sample	Sampel
+Load...	Muat...
+Root note	Nada dasar
+Reset	Setel ulang
+Pads play from {} upward. Load a WAV file into each pad.	Pad dimainkan dari {1} ke atas. Muat file WAV ke tiap pad.
+Load	Muat
+Waveform	Bentuk gelombang
+Amount	Besar
+Recording{} MIDI on {}.	Merekam{1*} MIDI di {2}.
+ audio and	 audio dan
+Recording audio.	Merekam audio.
+No track is armed for recording. Transport runs only.	Tidak ada track yang di-arm untuk merekam. Hanya transport yang berjalan.
+Select or arm an instrument track to capture notes.	Pilih atau arm track instrumen untuk menangkap not.
+Play some notes first, then capture them.	Mainkan beberapa not dulu, lalu tangkap.
+Captured {} notes.	{1} not ditangkap.
+No MIDI notes were recorded.	Tidak ada not MIDI yang terekam.
+Recorded {} notes.	{1} not terekam.
+Select a MIDI clip to export it.	Pilih clip MIDI untuk mengekspornya.
+Export MIDI Clip	Ekspor Clip MIDI
+MIDI file	File MIDI
+Import MIDI files	Impor file MIDI
+MIDI files	File MIDI
+Cannot import MIDI. {}	Tidak bisa mengimpor MIDI. {1}
+MIDI imported.	MIDI diimpor.
+Some files were skipped. {}	Sebagian file dilewati. {1}
+{} is now on CC {} (channel {}).	{1*} kini di CC {2} (channel {3}).
+{}: click, then move a control on your MIDI controller. Right-click removes the mapping.	{1*}: klik, lalu gerakkan kontrol di pengendali MIDI. Klik kanan menghapus pemetaan.
+Click, then move a control on your MIDI controller. Right-click removes the mapping.	Klik, lalu gerakkan kontrol di pengendali MIDI. Klik kanan menghapus pemetaan.
+Move a control on your MIDI controller for {}.	Gerakkan kontrol di pengendali MIDI untuk {1*}.
+Click a blue control, then move a knob, fader or button on your MIDI controller.	Klik kontrol biru, lalu gerakkan kenop, fader, atau tombol di pengendali MIDI.
+No MIDI input is open. Choose one in Audio and MIDI Settings.	Tidak ada input MIDI yang terbuka. Pilih satu di Setelan Audio dan MIDI.
+Last received: CC {} = {} on channel {}	Terakhir diterima: CC {1} = {2} di channel {3}
+No mappings yet.	Belum ada pemetaan.
+MIDI output: {}	Output MIDI: {1}
+A MIDI output does not respond. Check the cable, then refresh MIDI in Audio and MIDI Settings.	Sebuah output MIDI tidak merespons. Periksa kabelnya, lalu segarkan MIDI di Setelan Audio dan MIDI.
+MIDI to hardware	MIDI ke perangkat keras
+No MIDI outputs found	Output MIDI tidak ditemukan
+MIDI output delay	Tunda output MIDI
+Moves notes sent to hardware later, or earlier with a negative value, until they line up with the audio.	Menggeser not yang dikirim ke perangkat keras lebih lambat, atau lebih awal dengan nilai negatif, sampai pas dengan audio.
+Track activator: turn the track on or off (mute).	Aktivator track: hidupkan atau matikan track (mute).
+Cue mode: the S buttons become C buttons that send a track to Cue Out before its fader, without changing the mix.	Mode cue: tombol S menjadi tombol C yang mengirim track ke Cue Out sebelum fader-nya, tanpa mengubah mix.
+Cue: hear this track on Cue Out, before its volume and the crossfader.	Cue: dengar track ini di Cue Out, sebelum volume dan crossfader.
+Solo: hear only soloed tracks.	Solo: dengar hanya track yang di-solo.
+Arm: record on this track. Recording also needs Record (F9).	Arm: rekam di track ini. Merekam juga butuh tombol Rekam (F9).
+Volume in dB. Drag up or down; double-click to type a value.	Volume dalam dB. Seret naik atau turun; klik dua kali untuk mengetik nilai.
+Pan: drag left or right. C is the center.	Pan: seret ke kiri atau kanan. C adalah tengah.
+Send to return track {}, in dB.	Kirim ke track return {1}, dalam dB.
+Send {}: {} dB to return track {}. Drag up or down.	Send {1}: {2} dB ke track return {3}. Seret naik atau turun.
+Volume: {} dB. Double-click for 0 dB.	Volume: {1} dB. Klik dua kali untuk 0 dB.
+Pan {}. Drag up or down.	Pan {1}. Seret naik atau turun.
+Cue Out and Main Out are the same pair, so cued tracks play on top of the mix.	Cue Out dan Main Out memakai pasangan yang sama, jadi track cue terdengar di atas mix.
+The crossfader stays visible while a track is assigned to A or B.	Crossfader tetap tampil selama ada track yang diarahkan ke A atau B.
+The crossfader is in the mixer of the Clip Grid (View > Mixer).	Crossfader ada di mixer Clip Grid (Tampilan > Mixer).
+Crossfader side. Click again to take the track off the crossfader.	Sisi crossfader. Klik lagi untuk melepas track dari crossfader.
+Crossfader: blends the tracks on A with the tracks on B. Double-click for the middle.	Crossfader: mencampur track di A dengan track di B. Klik dua kali untuk posisi tengah.
+Missing track	Track tidak ada
+Record from inside the project	Rekam dari dalam proyek
+Record this sound after its effects, volume and pan. Monitoring is turned off, because the sound is already heard.	Rekam suara ini setelah efek, volume, dan pan-nya. Monitoring dimatikan, karena suaranya sudah terdengar.
+Monitor: In always plays the input, Auto plays it while the track is armed, Off never does.	Monitor: In selalu memutar input, Auto memutarnya selama track di-arm, Mati tidak pernah.
+MIDI channel the hardware listens on, from 1 to 16.	Channel MIDI yang didengar perangkat keras, dari 1 sampai 16.
+No Instrument	Tanpa Instrumen
+Instrument of this track. Click to show its devices.	Instrumen track ini. Klik untuk menampilkan perangkatnya.
+Output: where this track is sent. An audio track plays it through that track; a MIDI port sends its notes to hardware instead of its instrument.	Output: ke mana track ini dikirim. Track audio membunyikannya lewat track itu; port MIDI mengirim not-notnya ke perangkat keras, bukan ke instrumennya.
+Cue Out: the output pair for browser previews, cued tracks and the metronome.	Cue Out: pasangan output untuk pratinjau browser, track cue, dan metronom.
+Main Out: the output pair for the mix.	Main Out: pasangan output untuk mix.
+Cue volume: how loud browser previews and cued tracks play.	Volume cue: seberapa keras pratinjau browser dan track cue berbunyi.
+No plugins found. Open File > Plugin Manager.	Plugin tidak ditemukan. Buka Opsi > Pengelola Plugin.
+Musical typing on: A-L play notes, Z/X change octave, C/V change velocity.	Mengetik musik hidup: A-L memainkan not, Z/X ganti oktaf, C/V ganti velocity.
+Musical typing off.	Mengetik musik mati.
+Rename marker	Ganti nama penanda
+Select a MIDI region and press P, or double-click a region.	Pilih region MIDI lalu tekan P, atau klik dua kali sebuah region.
+Generate Notes...	Buat Not...
+Make a drum rhythm or a melody that follows a drawn line	Buat ritme drum atau melodi yang mengikuti garis gambar
+Acts on the selected notes, or on every note when none is selected.	Bekerja pada not terpilih, atau pada semua not bila tidak ada yang dipilih.
+Transpose	Transposisi
+-1 step	-1 langkah
++1 step	+1 langkah
++octave	+oktaf
+Move notes by steps of the song key	Geser not menurut langkah nada dasar lagu
+Fit to Key	Paskan ke Nada
+Move each note to the nearest note of the song key	Pindahkan tiap not ke not terdekat dari nada dasar lagu
+Move notes a little in time and change their velocity at random	Geser not sedikit dalam waktu dan ubah velocity-nya secara acak
+time ±	waktu ±
+Stretch each note to the start of the next one	Rentangkan tiap not sampai awal not berikutnya
+Strum Up	Strum Naik
+Strum Down	Strum Turun
+ ticks per note	 tick per not
+Arpeggiate {}	Arpeggio {1*}
+Play each chord as single notes, one per grid step	Mainkan tiap akor sebagai not tunggal, satu per langkah grid
+Add chord	Tambah akor
+In Key ({})	Dalam Nada ({1})
+Add the third and fifth from the song key above each note	Tambahkan nada ketiga dan kelima dari nada dasar lagu di atas tiap not
+Cut each note into equal parts	Potong tiap not menjadi bagian yang sama
+ parts	 bagian
+Add a quiet grace note just before each note	Tambah not hias pelan tepat sebelum tiap not
+Spread pulses as evenly as possible over the steps, on the pitch of the selected note (C1 when none)	Sebar pukulan serata mungkin di langkah-langkah, pada nada not terpilih (C1 bila tidak ada)
+ hits	 pukulan
+rotate 	putar 
+Set Chance	Atur Peluang
+How likely the notes are to play each time the clip passes them	Seberapa besar kemungkinan not berbunyi tiap kali clip melewatinya
+Fit	Paskan
+Zoom the editor to the whole clip	Zoom editor ke seluruh clip
+Fold	Lipat
+Show only the rows that hold notes	Tampilkan hanya baris yang berisi not
+Scale	Skala
+Show only the rows in the song key	Tampilkan hanya baris dari nada dasar lagu
+Highlight Scale	Sorot Skala
+Shade the notes of the song key	Beri bayangan pada not dari nada dasar lagu
+MIDI Tools	Alat MIDI
+Randomize	Acak
+Move each velocity up or down by up to this amount (selected notes, or all)	Naikkan atau turunkan tiap velocity sampai sebesar ini (not terpilih, atau semua)
+Ramp	Landai
+Spread velocities from the first value to the second over time (selected notes, or all)	Sebar velocity dari nilai pertama ke nilai kedua sepanjang waktu (not terpilih, atau semua)
+to	ke
+Piano Roll	Piano Roll
+Edit the notes on a grid.	Sunting not di grid.
+List	Daftar
+Edit the notes as a list of numbers.	Sunting not sebagai daftar angka.
+{} selected  {}	{1} dipilih  {2}
+Chance 	Peluang 
+How likely the selected notes are to play each time	Seberapa besar kemungkinan not terpilih berbunyi tiap kali
+Click a number to select a note.	Klik angka: pilih not.
+Click to add a note. Right-click a note to delete it.	Klik: tambah not. Klik kanan: hapus not.
+Settings	Setelan
+Quantize settings: amount, swing and note ends (Ctrl+Shift+U)	Setelan quantize: besar, swing, dan akhir not (Ctrl+Shift+U)
+Instrument...	Instrumen...
+Double-click to add a note, or turn on Draw mode (B) and click. Drag to select notes in a box; Ctrl adds to the selection.	Klik dua kali untuk menambah not, atau nyalakan mode Gambar (B) lalu klik. Seret untuk memilih not dalam kotak; Ctrl menambah ke pilihan.
+Chance ▾	Peluang ▾
+Click to switch the lane between note velocity and note chance.	Klik untuk berganti antara velocity not dan peluang not.
+Built-in synthesizer	Synthesizer bawaan
+Two-operator FM synthesizer	Synthesizer FM dua operator
+Plays one sample across the keyboard	Memainkan satu sampel di seluruh keyboard
+Plugin list: {}	Daftar plugin: {1}
+the scanner could not start: {}	pemindai tidak bisa dijalankan: {1}
+no answer within 10 seconds	tidak ada jawaban dalam 10 detik
+the plugin crashed while it was scanned	plugin crash saat dipindai
+Scanning plugins...	Memindai plugin...
+fnoob-scan.exe is missing next to the app. Build it with: cargo build --workspace	fnoob-scan.exe tidak ada di samping aplikasi. Bangun dengan: cargo build --workspace
+Plugin list not saved: {}	Daftar plugin tidak tersimpan: {1}
+Plugin scan done: {} plugins, {} failed.	Pemindaian plugin selesai: {1} plugin, {2} gagal.
+{} is not installed	{1} tidak terpasang
+Plugin Manager	Pengelola Plugin
+Folders	Folder
+Add folder...	Tambah folder...
+Scanning {} of {}	Memindai {1} dari {2}
+Rescan	Pindai ulang
+Effect	Efek
+Failed	Gagal
+Add plugin folder	Tambah folder plugin
+Quantize Settings	Setelan Quantize
+How far notes move toward the grid. 100% puts them right on it.	Seberapa jauh not bergeser ke arah grid. 100% menaruhnya tepat di grid.
+Delay every second grid line by up to half a grid step.	Tunda tiap garis grid kedua sampai setengah langkah grid.
+Quantize note ends	Quantize akhir not
+Also move the end of each note to the grid.	Pindahkan juga akhir tiap not ke grid.
+Quantize the selected clips or notes (Ctrl+U)	Quantize clip atau not terpilih (Ctrl+U)
+Stop All Clips	Hentikan Semua Clip
+Stop Session Record	Hentikan Rekam Sesi
+Session Record	Rekam Sesi
+Session Record (Ctrl+Shift+F9): record MIDI from the armed track into an empty slot, then play it as a loop	Rekam Sesi (Ctrl+Shift+F9): rekam MIDI dari track yang di-arm ke slot kosong, lalu putar sebagai loop
+Capture Scene	Tangkap Scene
+Capture and Insert Scene (Ctrl+Shift+I): a new scene with the clips that are playing now	Tangkap dan Sisipkan Scene (Ctrl+Shift+I): scene baru berisi clip yang sedang berbunyi
+Stop the clips and let every track play its timeline again	Hentikan clip dan biarkan tiap track memutar timeline-nya lagi
+Add Scene	Tambah Scene
+Press the triangle to launch a clip. Double-click an empty slot on an instrument track for a new clip. Drag clips to move them, and drop samples on audio tracks.	Tekan segitiga untuk meluncurkan clip. Klik dua kali slot kosong di track instrumen untuk clip baru. Seret clip untuk memindahkannya, dan taruh sampel di track audio.
+Launch	Luncurkan
+Edit Notes	Sunting Not
+Copy to Timeline at Playhead	Salin ke Timeline di Playhead
+Add Stop Button	Tambah Tombol Stop
+Remove Stop Button	Hapus Tombol Stop
+This track is playing its timeline clips	Track ini sedang memutar clip timeline-nya
+Clip stop button: stop this track's clip.	Tombol stop clip: hentikan clip track ini.
+Drop samples, instruments or effects here to make a new track.	Taruh sampel, instrumen, atau efek di sini untuk membuat track baru.
+Drop Files and Devices Here	Taruh File dan Perangkat di Sini
+Return track: click to show its devices.	Track return: klik untuk menampilkan perangkatnya.
+Launch every clip in this row	Luncurkan semua clip di baris ini
+Insert Scene Above	Sisipkan Scene di Atas
+Insert Scene Below	Sisipkan Scene di Bawah
+Duplicate Scene	Duplikat Scene
+Delete Scene	Hapus Scene
+Audio To	Audio ke
+Drop WAV files on an audio track's slot, or anywhere else for a new audio track	Taruh file WAV di slot track audio, atau di tempat lain untuk track audio baru
+Only audio files can be dropped on the clip grid.	Hanya file audio yang bisa ditaruh di clip grid.
+Clips move only to an empty slot on a track of the same kind.	Clip hanya bisa pindah ke slot kosong di track dengan jenis yang sama.
+Copied the clip to the timeline at the playhead.	Clip disalin ke timeline di playhead.
+Select a time range on a MIDI track first.	Pilih rentang waktu di track MIDI dulu.
+Select a MIDI track first.	Pilih track MIDI dulu.
+This track has no empty slot. Insert a scene first.	Track ini tidak punya slot kosong. Sisipkan scene dulu.
+Copied the region to the clip grid.	Region disalin ke clip grid.
+Clip name	Nama clip
+Length 	Panjang 
+Start from the position the previous clip on this track had reached	Mulai dari posisi yang sudah dicapai clip sebelumnya di track ini
+Launch quantize	Quantize peluncuran
+Launch mode	Mode peluncuran
+Follow action	Aksi lanjutan
+After 	Setelah 
+ bars (0 = off)	 bar (0 = mati)
+Action A	Aksi A
+Action B	Aksi B
+Chance of A	Peluang A
+Copy to Timeline	Salin ke Timeline
+Arm a MIDI track (C) to record into the clip grid.	Arm track MIDI (C) untuk merekam ke clip grid.
+Recording into slot {} of the clip grid.	Merekam ke slot {1} di clip grid.
+No MIDI notes were played, so no clip was made.	Tidak ada not MIDI yang dimainkan, jadi tidak ada clip yang dibuat.
+Recorded {} notes into the clip grid.	{1} not terekam ke clip grid.
+No clips are playing to capture.	Tidak ada clip yang berbunyi untuk ditangkap.
+Captured {} playing clip(s) into scene {}.	{1} clip yang berbunyi ditangkap ke scene {2}.
+{}: parameter {}	{1}: parameter {2}
+Drop on a track to add to it, or below the tracks for a new track	Taruh di track untuk menambahkannya, atau di bawah semua track untuk track baru
+Take lane: drag over a part to use it in the track, or click a take to use all of it.	Take lane: seret di atas suatu bagian untuk memakainya di track, atau klik take untuk memakai seluruhnya.
+Delete this take lane	Hapus take lane ini
+New track	Track baru
+Click to jump. Right-click to rename or delete.	Klik untuk melompat. Klik kanan untuk mengganti nama atau menghapus.
+Rename...	Ganti nama...
+Delete marker	Hapus penanda
+Time signature lane: right-click to insert a time signature change at a bar.	Lajur tanda birama: klik kanan untuk menyisipkan perubahan birama di sebuah bar.
+Insert Time Signature Change at Bar {}	Sisipkan Perubahan Birama di Bar {1}
+Time signature change. Right-click to edit or delete.	Perubahan birama. Klik kanan untuk menyunting atau menghapus.
+Delete Time Signature Change	Hapus Perubahan Birama
+Song tempo: right-click to add a point. Drag a point sideways to move it, up or down to change the tempo.	Tempo lagu: klik kanan untuk menambah titik. Seret titik ke samping untuk memindahkannya, naik atau turun untuk mengubah tempo.
+Add Tempo Point Here	Tambah Titik Tempo di Sini
+Tempo point. Drag to move or change it. Right-click for more.	Titik tempo. Seret untuk memindahkan atau mengubahnya. Klik kanan untuk pilihan lain.
+Ramp from the previous tempo	Berubah bertahap dari tempo sebelumnya
+Delete Tempo Change	Hapus Perubahan Tempo
+{} (missing file)	{1} (file tidak ada)
+{} (muted)	{1} (di-mute)
+Fade handle: drag to set the fade length; over another clip it sets the crossfade length. Right-click for the curve.	Pegangan fade: seret untuk mengatur panjang fade; di atas clip lain ini mengatur panjang crossfade. Klik kanan untuk kurva.
+Linear	Linear
+Slow	Lambat
+Fast	Cepat
+1 beat	1 ketukan
+Copy to Clip Grid	Salin ke Clip Grid
+Unfold the group to show its tracks	Buka grup untuk menampilkan track-nya
+Fold the group to hide its tracks	Lipat grup untuk menyembunyikan track-nya
+Track title: click to select, double-click to open its devices. Ctrl+R renames, right-click for more.	Judul track: klik untuk memilih, klik dua kali untuk membuka perangkatnya. Ctrl+R mengganti nama, klik kanan untuk pilihan lain.
+Frozen	Di-freeze
+{} {} takes	{1} {2} take
+Show or hide the take lanes of this track	Tampilkan atau sembunyikan take lane track ini
+Select Track Content	Pilih Isi Track
+Show Take Lanes	Tampilkan Take Lane
+Move up	Pindah ke atas
+Move down	Pindah ke bawah
+Drag to change the track height. Selected tracks change together. H fits all tracks to the window.	Seret untuk mengubah tinggi track. Track terpilih berubah bersama. H memuat semua track di jendela.
+Return track: click to show its devices, right-click to add or delete return tracks.	Track return: klik untuk menampilkan perangkatnya, klik kanan untuk menambah atau menghapus track return.
+Delete Return Track	Hapus Track Return
+A song can have at most 64 tempo changes.	Satu lagu paling banyak punya 64 perubahan tempo.
+A song can have at most 64 time signature changes.	Satu lagu paling banyak punya 64 perubahan birama.
+Audio regions have no piano roll.	Region audio tidak punya piano roll.
+Only audio files (WAV, MP3, FLAC, OGG, AIFF, M4A), MIDI files and project folders can be dropped ({} other files skipped).	Hanya file audio (WAV, MP3, FLAC, OGG, AIFF, M4A), file MIDI, dan folder proyek yang bisa ditaruh ({1} file lain dilewati).
+Select a time range or a clip to zoom to it.	Pilih rentang waktu atau clip untuk zoom ke sana.
+Overview of the whole song. Click or drag to move the view.	Ikhtisar seluruh lagu. Klik atau seret untuk memindahkan tampilan.
+Zoom to Time Selection	Zoom ke Pilihan Waktu
+Zoom Back from Time Selection	Zoom Kembali dari Pilihan Waktu
+Deactivate Clip(s)	Nonaktifkan Clip
+Fixed Grid:	Grid Tetap:
+Select clips or a time range to consolidate.	Pilih clip atau rentang waktu untuk dikonsolidasi.
+Select a time range inside the clips to crop them.	Pilih rentang waktu di dalam clip untuk meng-crop.
+Select a time range over the start or end of an audio clip.	Pilih rentang waktu di atas awal atau akhir clip audio.
+Fades need an audio clip under the time selection.	Fade butuh clip audio di bawah pilihan waktu.
+Select clips to reverse.	Pilih clip untuk dibalik arahnya.
+Select a time range first.	Pilih rentang waktu dulu.
+Copy or cut a time selection first.	Salin atau potong pilihan waktu dulu.
+Time ruler in minutes and seconds. Click to move the insert marker.	Penggaris waktu dalam menit dan detik. Klik untuk memindahkan penanda sisip.
+Fit the whole song in view	Muat seluruh lagu di tampilan
+Zoom to the time selection	Zoom ke pilihan waktu
+Zoom back	Zoom kembali
+Add a locator at the insert marker, or delete the one there	Tambah locator di penanda sisip, atau hapus yang ada di sana
+Jump to the previous locator	Lompat ke locator sebelumnya
+Jump to the next locator	Lompat ke locator berikutnya
+Go back to this version. The current state is kept as a version first.	Kembali ke versi ini. Keadaan sekarang disimpan sebagai versi dulu.
+The project is not saved yet. Saving a version saves it first.	Proyek belum disimpan. Menyimpan versi akan menyimpan proyek dulu.
+Versions cannot be listed: {}	Versi tidak bisa ditampilkan: {1}
+The version was not saved: {}	Versi tidak tersimpan: {1}
+Stop recording before opening a version.	Hentikan rekaman sebelum membuka versi.
+"{}" cannot be opened: {}	"{1}" tidak bisa dibuka: {2}
+Opened version "{}".	Versi "{1}" dibuka.
+Opened version "{}". Your work until now is kept as "{}".	Versi "{1}" dibuka. Pekerjaanmu sampai sekarang disimpan sebagai "{2}".
+Project Versions	Versi Proyek
+Name, for example Rough mix	Nama, misalnya Mix kasar
+Save Version	Simpan Versi
+Keep the project as it is now under this name.	Simpan keadaan proyek sekarang dengan nama ini.
+No versions yet.	Belum ada versi.
+Keep	Pertahankan
+Delete for good?	Hapus permanen?
+Open	Buka
+Delete...	Hapus...
+Cannot be read: {}	Tidak terbaca: {1}
+The version was not changed: {}	Versi tidak diubah: {1}
+Punch In	Punch In
+Punch Out	Punch Out
+Groove Pool	Groove Pool
+Crossfader	Crossfader
+Format	Format
+Bounce...	Bounce...
+Gate	Gate
+Sidechain	Sidechain
++ Plugin	+ Plugin
+Tap	Tap
+In: {}	In: {1}
+Auto	Auto
+CPU {}%	CPU {1}%
+In	In
+Out	Out
+DAWproject	DAWproject
+Clip	Clip
+Ping-pong	Ping-pong
+Mono	Mono
+Folder: {}	Folder: {1}
+Clip: {}	Clip: {1}
+Groove	Groove
+Groove 	Groove 
+Warp	Warp
+ BPM	 BPM
+Mode	Mode
+Fade in	Fade in
+Fade out	Fade out
+Sustain	Sustain
+Level	Level
+Pan	Pan
+MIDI Map	MIDI Map
+Ch {} CC {}	Ch {1} CC {2}
+Cue	Cue
+MIDI ch 	MIDI ch 
+1 track	1 track
+{} tracks	{1} tracks
+Cue 	Cue 
+OK	OK
+Humanize	Humanize
+velocity ±	velocity ±
+Legato	Legato
+Chop	Chop
+Flam	Flam
+Euclidean	Euclidean
+Quantize (Q)	Quantize (Q)
+Velocity ▾	Velocity ▾
+CLAP	CLAP
+VST3	VST3
+Swing	Swing
+ bpm	 bpm
+1 bar	1 bar
+Gain {} dB	Gain {1} dB
+Unmute	Unmute
+Mute	Mute

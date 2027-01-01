@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use eframe::egui::{self};
 use fnoob_core::edit;
 use fnoob_core::model::{Id, MAX_GAIN_DB, MIN_GAIN_DB, Region, RegionContent};
@@ -24,10 +25,10 @@ impl App {
         ui.horizontal(|ui| {
             let mut warped = region.warp.is_some();
             if ui
-                .checkbox(&mut warped, "Warp")
-                .on_hover_text(
+                .checkbox(&mut warped, tr("Warp"))
+                .on_hover_text(tr(
                     "Warp: the clip follows the song tempo. Set the tempo the audio was played at.",
-                )
+                ))
                 .changed()
             {
                 let warp = if warped {
@@ -49,15 +50,15 @@ impl App {
                             )
                             .speed(0.1)
                             .fixed_decimals(2)
-                            .suffix(" BPM"),
+                            .suffix(tr(" BPM")),
                     )
-                    .on_hover_text("Tempo the audio was played at");
+                    .on_hover_text(tr("Tempo the audio was played at"));
                 self.live_edit(&response, |p| {
                     edit::set_warp(p, id, Some(fnoob_core::model::Warp { bpm, ..warp }));
                 });
                 if ui
-                    .small_button("Detect")
-                    .on_hover_text("Guess the tempo the audio was played at")
+                    .small_button(tr("Detect"))
+                    .on_hover_text(tr("Guess the tempo the audio was played at"))
                     .clicked()
                 {
                     let found = region
@@ -69,7 +70,7 @@ impl App {
                             edit::set_warp(p, id, Some(fnoob_core::model::Warp { bpm, ..warp }));
                         }),
                         None => {
-                            self.message = Some("No steady beat was found in this clip.".into())
+                            self.message = Some(tr("No steady beat was found in this clip.").into())
                         }
                     }
                 }
@@ -77,12 +78,12 @@ impl App {
                     (
                         ":2",
                         0.5,
-                        "Half the original tempo: the clip plays twice as long",
+                        tr("Half the original tempo: the clip plays twice as long"),
                     ),
                     (
                         "*2",
                         2.0,
-                        "Double the original tempo: the clip plays half as long",
+                        tr("Double the original tempo: the clip plays half as long"),
                     ),
                 ] {
                     if ui.small_button(label).on_hover_text(info).clicked() {
@@ -99,21 +100,21 @@ impl App {
         });
         if let Some(warp) = region.warp {
             ui.horizontal(|ui| {
-                    ui.label("Mode");
+                    ui.label(tr("Mode"));
                     for mode in fnoob_core::model::WarpMode::ALL {
                         let info = match mode {
                             fnoob_core::model::WarpMode::Stretch => {
-                                "Stretch: change the speed and keep the pitch"
+                                tr("Stretch: change the speed and keep the pitch")
                             }
                             fnoob_core::model::WarpMode::Beats => {
-                                "Beats: cut the audio at each hit and play every slice at its own speed; best for drums"
+                                tr("Beats: cut the audio at each hit and play every slice at its own speed; best for drums")
                             }
                             fnoob_core::model::WarpMode::Repitch => {
-                                "Repitch: speed and pitch change together, like a turntable"
+                                tr("Repitch: speed and pitch change together, like a turntable")
                             }
                         };
                         if ui
-                            .selectable_label(warp.mode == mode, mode.label())
+                            .selectable_label(warp.mode == mode, tr(mode.label()))
                             .on_hover_text(info)
                             .clicked()
                             && warp.mode != mode
@@ -152,13 +153,13 @@ impl App {
         let track = self.project.find_region(id).map(|(t, _)| t.id);
         let insert = self.insert_tick;
         ui.horizontal(|ui| {
-            ui.label(format!(
+            ui.label(trf!(
                 "Position {}",
                 crate::arrange::position_text(&meter, region.start_tick)
             ));
             if ui
-                .small_button("Set")
-                .on_hover_text("Move the clip to the insert marker")
+                .small_button(tr("Set"))
+                .on_hover_text(tr("Move the clip to the insert marker"))
                 .clicked()
                 && let Some(track) = track
             {
@@ -168,13 +169,16 @@ impl App {
             }
         });
         ui.horizontal(|ui| {
-            ui.label(format!(
+            ui.label(trf!(
                 "Length {}",
                 crate::arrange::length_text(region.length_tick, self.project.time_signature)
             ));
             if ui
-                .add_enabled(insert > region.start_tick, egui::Button::new("Set").small())
-                .on_hover_text("End the clip at the insert marker")
+                .add_enabled(
+                    insert > region.start_tick,
+                    egui::Button::new(tr("Set")).small(),
+                )
+                .on_hover_text(tr("End the clip at the insert marker"))
                 .clicked()
             {
                 self.edit(|p| {
@@ -183,17 +187,18 @@ impl App {
             }
         });
         let signature = meter.signature_at(region.start_tick);
-        ui.label(format!(
+        ui.label(trf!(
             "Signature {}/{}",
-            signature.numerator, signature.denominator
+            signature.numerator,
+            signature.denominator
         ));
         let is_midi = matches!(region.content, RegionContent::Midi { .. });
         {
             ui.horizontal(|ui| {
                 let mut looped = region.loop_ticks.is_some();
                 if ui
-                    .checkbox(&mut looped, "Loop")
-                    .on_hover_text("Repeat the start of the clip over its whole length")
+                    .checkbox(&mut looped, tr("Loop"))
+                    .on_hover_text(tr("Repeat the start of the clip over its whole length"))
                     .changed()
                 {
                     let length = region.length_tick;
@@ -207,7 +212,7 @@ impl App {
                         egui::DragValue::new(&mut loop_beats)
                             .speed(0.25)
                             .range(0.25..=100_000.0)
-                            .suffix(" beats"),
+                            .suffix(tr(" beats")),
                     );
                     self.live_edit(&response, |p| {
                         edit::set_region_loop(p, id, Some(ticks(loop_beats).max(1)));
@@ -215,9 +220,9 @@ impl App {
                 }
                 if is_midi
                     && ui
-                    .button("Duplicate Loop")
+                    .button(tr("Duplicate Loop"))
                     .on_hover_text(
-                        "Copy the loop (or the whole clip) after itself and make it twice as long",
+                        tr("Copy the loop (or the whole clip) after itself and make it twice as long"),
                     )
                     .clicked()
                 {
@@ -233,7 +238,7 @@ impl App {
         self.groove_controls(ui, region);
         let mut start = beats(region.start_tick);
         ui.horizontal(|ui| {
-            ui.label("Start (beats)");
+            ui.label(tr("Start (beats)"));
             let response = ui.add(
                 egui::DragValue::new(&mut start)
                     .speed(0.25)
@@ -248,7 +253,7 @@ impl App {
         });
         let mut length = beats(region.length_tick);
         ui.horizontal(|ui| {
-            ui.label("Length (beats)");
+            ui.label(tr("Length (beats)"));
             let response = ui.add(
                 egui::DragValue::new(&mut length)
                     .speed(0.25)
@@ -259,7 +264,7 @@ impl App {
             });
         });
         let mut muted = region.muted;
-        if ui.checkbox(&mut muted, "Muted").changed() {
+        if ui.checkbox(&mut muted, tr("Muted")).changed() {
             self.edit(|p| edit::toggle_regions_muted(p, &[id]));
         }
         match region.content {
@@ -267,8 +272,8 @@ impl App {
                 let mut gain = gain_db;
                 let response = ui.add(
                     egui::Slider::new(&mut gain, MIN_GAIN_DB..=MAX_GAIN_DB)
-                        .suffix(" dB")
-                        .text("Gain"),
+                        .suffix(tr(" dB"))
+                        .text(tr("Gain")),
                 );
                 self.live_edit(&response, |p| {
                     edit::set_region_gain(p, id, gain);
@@ -278,8 +283,8 @@ impl App {
                     (beats(region.fade_in_tick), beats(region.fade_out_tick));
                 let response = ui.add(
                     egui::Slider::new(&mut fade_in, 0.0..=max)
-                        .suffix(" beats")
-                        .text("Fade in"),
+                        .suffix(tr(" beats"))
+                        .text(tr("Fade in")),
                 );
                 let out = region.fade_out_tick;
                 self.live_edit(&response, |p| {
@@ -287,8 +292,8 @@ impl App {
                 });
                 let response = ui.add(
                     egui::Slider::new(&mut fade_out, 0.0..=max)
-                        .suffix(" beats")
-                        .text("Fade out"),
+                        .suffix(tr(" beats"))
+                        .text(tr("Fade out")),
                 );
                 let fin = region.fade_in_tick;
                 self.live_edit(&response, |p| {
@@ -296,12 +301,12 @@ impl App {
                 });
             }
             RegionContent::Midi { ref notes } => {
-                ui.label(format!("{} notes", notes.len()));
+                ui.label(trf!("{} notes", notes.len()));
                 ui.horizontal(|ui| {
-                    if ui.button("Open in Piano Roll").clicked() {
+                    if ui.button(tr("Open in Piano Roll")).clicked() {
                         self.open_editor(id);
                     }
-                    if ui.button("Quantize").clicked() {
+                    if ui.button(tr("Quantize")).clicked() {
                         let grid = fnoob_core::time::grid_ticks(
                             self.project.snap.grid,
                             self.project.time_signature,
@@ -314,18 +319,18 @@ impl App {
             }
         }
         ui.horizontal(|ui| {
-            if ui.button("Split at playhead").clicked() {
+            if ui.button(tr("Split at playhead")).clicked() {
                 let tick = self.playhead_tick();
                 self.edit(|p| {
                     edit::split_regions_at(p, &[id], tick);
                 });
             }
-            if ui.button("Repeat").clicked() {
+            if ui.button(tr("Repeat")).clicked() {
                 self.edit(|p| {
                     edit::repeat_regions(p, &[id]);
                 });
             }
-            if ui.button("Delete").clicked() {
+            if ui.button(tr("Delete")).clicked() {
                 self.edit(|p| {
                     edit::delete_regions(p, &[id]);
                 });

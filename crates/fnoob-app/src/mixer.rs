@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::ui_kit::{hint, knob};
 use eframe::egui::{self, Color32, CornerRadius, Painter, Rect, RichText, Ui};
 use fnoob_core::catalog::CatalogEntry;
@@ -407,7 +408,7 @@ impl App {
             if target == MixTarget::Master {
                 let on = self.settings.solo_cues;
                 let response = hint(
-                    toggle(ui, on, "Cue", CUE, 30.0),
+                    toggle(ui, on, tr("Cue"), CUE, 30.0),
                     "Cue mode: the S buttons become C buttons that send a track to Cue Out before its fader, without changing the mix.",
                 );
                 if response.clicked() {
@@ -471,7 +472,7 @@ impl App {
                     .range(FADER_FLOOR_DB..=MAX_FADER_DB)
                     .speed(0.2)
                     .custom_formatter(|v, _| db_text(v))
-                    .suffix(" dB"),
+                    .suffix(tr(" dB")),
             );
             let response = hint(
                 response,
@@ -777,7 +778,7 @@ impl App {
             InputSource::Track(id) => self
                 .project
                 .track(id)
-                .map_or_else(|| "Missing track".to_owned(), |t| t.name.clone()),
+                .map_or_else(|| tr("Missing track").to_owned(), |t| t.name.clone()),
         }
     }
 
@@ -815,12 +816,12 @@ impl App {
                             }
                         }
                         ui.separator();
-                        ui.weak("Record from inside the project");
+                        ui.weak(tr("Record from inside the project"));
                         for source in self.project.input_sources(id) {
                             if ui
                                 .selectable_label(from == Some(source), self.source_name(source))
                                 .on_hover_text(
-                                    "Record this sound after its effects, volume and pan. Monitoring is turned off, because the sound is already heard.",
+                                    tr("Record this sound after its effects, volume and pan. Monitoring is turned off, because the sound is already heard."),
                                 )
                                 .clicked()
                             {
@@ -835,7 +836,7 @@ impl App {
                     ui.spacing_mut().item_spacing.x = 1.0;
                     for mode in Monitor::ALL {
                         if hint(
-                            toggle(ui, monitor == mode, mode.label(), ACTIVE, 22.0),
+                            toggle(ui, monitor == mode, tr(mode.label()), ACTIVE, 22.0),
                             "Monitor: In always plays the input, Auto plays it while the track is armed, Off never does.",
                         )
                         .clicked()
@@ -852,7 +853,7 @@ impl App {
                         egui::DragValue::new(&mut channel)
                             .range(1..=16)
                             .speed(0.05)
-                            .prefix("MIDI ch "),
+                            .prefix(tr("MIDI ch ")),
                     ),
                     "MIDI channel the hardware listens on, from 1 to 16.",
                 );
@@ -866,7 +867,7 @@ impl App {
                 let name = track
                     .instrument
                     .as_ref()
-                    .map_or("No Instrument", fnoob_core::model::Instrument::label)
+                    .map_or(tr("No Instrument"), fnoob_core::model::Instrument::label)
                     .to_owned();
                 if hint(
                     ui.add(egui::Button::new(RichText::new(name).small()).truncate()),
@@ -882,9 +883,9 @@ impl App {
                 let count = self.project.group_members(id).count();
                 ui.label(
                     RichText::new(if count == 1 {
-                        "1 track".to_owned()
+                        tr("1 track").to_owned()
                     } else {
-                        format!("{count} tracks")
+                        trf!("{count} tracks")
                     })
                     .small()
                     .weak(),
@@ -992,8 +993,8 @@ impl App {
                 .range(FADER_FLOOR_DB..=MAX_FADER_DB)
                 .speed(0.2)
                 .custom_formatter(|v, _| db_text(v))
-                .prefix("Cue ")
-                .suffix(" dB"),
+                .prefix(tr("Cue "))
+                .suffix(tr(" dB")),
         );
         let response = hint(
             response,
@@ -1025,7 +1026,7 @@ impl App {
             .filter(|e| e.class.instrument == instruments)
             .collect();
         if entries.is_empty() {
-            ui.label("No plugins found. Open File > Plugin Manager.");
+            ui.label(tr("No plugins found. Open File > Plugin Manager."));
             return None;
         }
         egui::ScrollArea::vertical()

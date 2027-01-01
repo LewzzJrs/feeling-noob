@@ -1,4 +1,5 @@
 use crate::app::{App, Drag, Pending};
+use crate::lang::{tr, trf};
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, CursorIcon, FontId, Pos2, Rect, Sense, Stroke, StrokeKind,
     UiBuilder, Vec2,
@@ -332,17 +333,17 @@ pub(crate) fn automation_label(
                 .ok()
                 .and_then(|i| effect.params().get(i))
                 .map(|info| format!("{}: {}", effect.label(), info.name))
-                .unwrap_or_else(|| "Removed device".to_string()),
+                .unwrap_or_else(|| tr("Removed device").to_string()),
             None => {
                 let device = track
                     .strip
                     .inserts
                     .iter()
                     .find(|s| s.id == slot)
-                    .map_or("Removed device", |s| s.name.as_str());
+                    .map_or(tr("Removed device"), |s| s.name.as_str());
                 match plugin_param(plugins, slot, index) {
                     Some(info) => format!("{device}: {}", info.name),
-                    None => format!("{device}: parameter {index}"),
+                    None => trf!("{device}: parameter {index}"),
                 }
             }
         },
@@ -562,7 +563,7 @@ impl App {
             ui.painter_at(area).text(
                 Pos2::new(area.center().x, g.lanes.top() + 8.0),
                 Align2::CENTER_TOP,
-                "Drop on a track to add to it, or below the tracks for a new track",
+                tr("Drop on a track to add to it, or below the tracks for a new track"),
                 FontId::proportional(15.0),
                 ui.visuals().strong_text_color(),
             );
@@ -755,7 +756,7 @@ impl App {
                 );
                 if ui
                     .put(delete.intersect(g.headers), egui::Button::new("x").small())
-                    .on_hover_text("Delete this take lane")
+                    .on_hover_text(tr("Delete this take lane"))
                     .clicked()
                 {
                     actions.push(UiAction::DeleteTake { track, lane });
@@ -807,7 +808,7 @@ impl App {
             painter.text(
                 rect.left_center() + egui::vec2(8.0, 0.0),
                 Align2::LEFT_CENTER,
-                "New track",
+                tr("New track"),
                 FontId::proportional(14.0),
                 ui.visuals().strong_text_color(),
             );
@@ -940,16 +941,16 @@ impl App {
                     ui.scope_id().with(("marker", marker.id)),
                     Sense::click(),
                 )
-                .on_hover_text("Click to jump. Right-click to rename or delete.");
+                .on_hover_text(tr("Click to jump. Right-click to rename or delete."));
             if response.clicked() {
                 actions.push(UiAction::LocateMarker(marker.tick));
             }
             response.context_menu(|ui| {
-                if ui.button("Rename...").clicked() {
+                if ui.button(tr("Rename...")).clicked() {
                     actions.push(UiAction::RenameMarker(marker.id));
                     ui.close();
                 }
-                if ui.button("Delete marker").clicked() {
+                if ui.button(tr("Delete marker")).clicked() {
                     actions.push(UiAction::DeleteMarker(marker.id));
                     ui.close();
                 }
@@ -987,7 +988,7 @@ impl App {
                 };
                 if bar > 0
                     && ui
-                        .button(format!("Insert Time Signature Change at Bar {}", bar + 1))
+                        .button(trf!("Insert Time Signature Change at Bar {}", bar + 1))
                         .clicked()
                 {
                     actions.push(UiAction::SetMeter {
@@ -1032,7 +1033,7 @@ impl App {
                     ui.scope_id().with(("meter", bar)),
                     Sense::click(),
                 )
-                .on_hover_text("Time signature change. Right-click to edit or delete.");
+                .on_hover_text(tr("Time signature change. Right-click to edit or delete."));
             response.context_menu(|ui| {
                 let mut next = ts;
                 ui.horizontal(|ui| {
@@ -1048,7 +1049,7 @@ impl App {
                         signature: next,
                     });
                 }
-                if ui.button("Delete Time Signature Change").clicked() {
+                if ui.button(tr("Delete Time Signature Change")).clicked() {
                     actions.push(UiAction::DeleteMeter(bar));
                     ui.close();
                 }
@@ -1077,7 +1078,7 @@ impl App {
                 .or(response.interact_pointer_pos())
             {
                 let tick = self.snapped(g.tick(pos.x));
-                if ui.button("Add Tempo Point Here").clicked() {
+                if ui.button(tr("Add Tempo Point Here")).clicked() {
                     actions.push(UiAction::AddTempo {
                         tick,
                         bpm: timeline.bpm_at_tick(tick),
@@ -1131,7 +1132,9 @@ impl App {
                     ui.scope_id().with(("tempo", tick)),
                     Sense::click_and_drag(),
                 )
-                .on_hover_text("Tempo point. Drag to move or change it. Right-click for more.");
+                .on_hover_text(tr(
+                    "Tempo point. Drag to move or change it. Right-click for more.",
+                ));
             if flag_response.dragged()
                 && let (Some(origin), Some(now)) = (
                     ui.input(|i| i.pointer.press_origin()),
@@ -1173,7 +1176,7 @@ impl App {
                         egui::DragValue::new(&mut value)
                             .range(fnoob_core::time::MIN_BPM..=fnoob_core::time::MAX_BPM)
                             .speed(0.2)
-                            .suffix(" bpm"),
+                            .suffix(tr(" bpm")),
                     )
                     .changed()
                 {
@@ -1181,12 +1184,12 @@ impl App {
                 }
                 let mut glide = ramp;
                 if ui
-                    .checkbox(&mut glide, "Ramp from the previous tempo")
+                    .checkbox(&mut glide, tr("Ramp from the previous tempo"))
                     .changed()
                 {
                     actions.push(UiAction::SetTempoRamp { tick, ramp: glide });
                 }
-                if ui.button("Delete Tempo Change").clicked() {
+                if ui.button(tr("Delete Tempo Change")).clicked() {
                     actions.push(UiAction::DeleteTempo(tick));
                     ui.close();
                 }
@@ -1402,9 +1405,9 @@ impl App {
                     }
                 }
                 let label = if missing {
-                    format!("{} (missing file)", region.name)
+                    trf!("{} (missing file)", region.name)
                 } else if region.muted {
-                    format!("{} (muted)", region.name)
+                    trf!("{} (muted)", region.name)
                 } else {
                     region.name.clone()
                 };
@@ -1554,7 +1557,7 @@ impl App {
                     ui.scope_id().with(("point", track.id, param, index)),
                     Sense::click_and_drag(),
                 )
-                .on_hover_text(format!(
+                .on_hover_text(trf!(
                     "{}. Right-click for the curve or to delete.",
                     automation_text(track, param, point.value, &self.plugins.params)
                 ));
@@ -1572,11 +1575,14 @@ impl App {
                 });
             }
             response.context_menu(|ui| {
-                for (label, curve) in [("Straight", 0.0), ("Slow start", 0.6), ("Fast start", -0.6)]
-                {
+                for (label, curve) in [
+                    (tr("Straight"), 0.0),
+                    (tr("Slow start"), 0.6),
+                    (tr("Fast start"), -0.6),
+                ] {
                     if ui
                         .selectable_label((point.curve - curve).abs() < 0.01, label)
-                        .on_hover_text("Shape of the line from this point to the next")
+                        .on_hover_text(tr("Shape of the line from this point to the next"))
                         .clicked()
                     {
                         actions.push(UiAction::SetAutomationCurve {
@@ -1588,7 +1594,7 @@ impl App {
                     }
                 }
                 ui.separator();
-                if ui.button("Delete point").clicked() {
+                if ui.button(tr("Delete point")).clicked() {
                     actions.push(UiAction::DeleteAutomationPoint {
                         track: track.id,
                         index,
@@ -1651,7 +1657,9 @@ impl App {
             };
             if let Some(actions) = actions.as_mut() {
                 response.context_menu(|ui| {
-                    for (label, curve) in [("Linear", 0.0), ("Slow", 0.6), ("Fast", -0.6)] {
+                    for (label, curve) in
+                        [(tr("Linear"), 0.0), (tr("Slow"), 0.6), (tr("Fast"), -0.6)]
+                    {
                         if ui
                             .selectable_label((current - curve).abs() < 0.01, label)
                             .clicked()
@@ -1731,16 +1739,16 @@ impl App {
     fn region_menu(&self, response: &egui::Response, region: &Region, actions: &mut Vec<UiAction>) {
         let ts = self.project.time_signature;
         let lengths = [
-            ("None", 0),
+            (tr("None"), 0),
             ("1/16", grid_ticks(fnoob_core::model::Grid::Sixteenth, ts)),
-            ("1 beat", grid_ticks(fnoob_core::model::Grid::Beat, ts)),
-            ("1 bar", ticks_per_bar(ts)),
+            (tr("1 beat"), grid_ticks(fnoob_core::model::Grid::Beat, ts)),
+            (tr("1 bar"), ticks_per_bar(ts)),
         ];
         response.context_menu(|ui| {
             ui.label(egui::RichText::new(&region.name).strong());
             if let RegionContent::Audio { gain_db, .. } = region.content {
                 ui.horizontal(|ui| {
-                    ui.label(format!("Gain {gain_db:+.1} dB"));
+                    ui.label(trf!("Gain {gain_db:+.1} dB"));
                     for (label, step) in [("-3", -3.0), ("+3", 3.0)] {
                         if ui.button(label).clicked() {
                             actions.push(UiAction::RegionGain {
@@ -1756,7 +1764,7 @@ impl App {
                         });
                     }
                 });
-                ui.menu_button("Fade in", |ui| {
+                ui.menu_button(tr("Fade in"), |ui| {
                     for (label, ticks) in lengths {
                         if ui.button(label).clicked() {
                             actions.push(UiAction::RegionFades {
@@ -1768,7 +1776,7 @@ impl App {
                         }
                     }
                 });
-                ui.menu_button("Fade out", |ui| {
+                ui.menu_button(tr("Fade out"), |ui| {
                     for (label, ticks) in lengths {
                         if ui.button(label).clicked() {
                             actions.push(UiAction::RegionFades {
@@ -1781,36 +1789,40 @@ impl App {
                     }
                 });
                 ui.separator();
-            } else if ui.button("Open in Piano Roll").clicked() {
+            } else if ui.button(tr("Open in Piano Roll")).clicked() {
                 actions.push(UiAction::OpenEditor(region.id));
                 ui.close();
             }
             if ui
-                .button(if region.muted { "Unmute" } else { "Mute" })
+                .button(if region.muted {
+                    tr("Unmute")
+                } else {
+                    tr("Mute")
+                })
                 .clicked()
             {
                 actions.push(UiAction::MuteRegion(region.id));
                 ui.close();
             }
-            if ui.button("Split at playhead").clicked() {
+            if ui.button(tr("Split at playhead")).clicked() {
                 actions.push(UiAction::SplitRegion(region.id));
                 ui.close();
             }
-            if ui.button("Copy to Clip Grid").clicked() {
+            if ui.button(tr("Copy to Clip Grid")).clicked() {
                 actions.push(UiAction::SendToGrid(region.id));
                 ui.close();
             }
-            if ui.button("Extract Groove").clicked() {
+            if ui.button(tr("Extract Groove")).clicked() {
                 actions.push(UiAction::ExtractGroove(region.id));
                 ui.close();
             }
             if matches!(region.content, RegionContent::Midi { .. })
-                && ui.button("Export MIDI Clip...").clicked()
+                && ui.button(tr("Export MIDI Clip...")).clicked()
             {
                 actions.push(UiAction::ExportMidi(region.id));
                 ui.close();
             }
-            if ui.button("Delete").clicked() {
+            if ui.button(tr("Delete")).clicked() {
                 actions.push(UiAction::DeleteRegion(region.id));
                 ui.close();
             }
@@ -1888,9 +1900,9 @@ impl App {
                         egui::Button::new(if folded { "▸" } else { "▾" }).frame(false),
                     )
                     .on_hover_text(if folded {
-                        "Unfold the group to show its tracks"
+                        tr("Unfold the group to show its tracks")
                     } else {
-                        "Fold the group to hide its tracks"
+                        tr("Fold the group to hide its tracks")
                     });
                 if fold.clicked() {
                     actions.push(UiAction::ToggleFold(id));
@@ -1953,7 +1965,7 @@ impl App {
                 ui.painter_at(name_rect.intersect(g.headers)).text(
                     name_rect.left_bottom() + Vec2::new(6.0, -4.0),
                     Align2::LEFT_BOTTOM,
-                    "Frozen",
+                    tr("Frozen"),
                     FontId::proportional(11.0),
                     Color32::from_rgb(20, 60, 120),
                 );
@@ -1974,13 +1986,13 @@ impl App {
                     Pos2::new(name_rect.left() + 4.0, name_rect.bottom() - 18.0),
                     Vec2::new(NAME_WIDTH - 8.0, 16.0),
                 );
-                let label = format!("{} {takes} takes", if open { "▾" } else { "▸" });
+                let label = trf!("{} {takes} takes", if open { "▾" } else { "▸" });
                 if ui
                     .put(
                         toggle.intersect(g.headers),
                         egui::Button::new(egui::RichText::new(label).small()),
                     )
-                    .on_hover_text("Show or hide the take lanes of this track")
+                    .on_hover_text(tr("Show or hide the take lanes of this track"))
                     .clicked()
                 {
                     actions.push(UiAction::ToggleTakes(id));
@@ -2004,9 +2016,9 @@ impl App {
                 ui.separator();
                 use fnoob_core::keymap::{Command, shortcut_label};
                 for (text, command) in [
-                    ("Insert Audio Track", Command::NewAudioTrack),
-                    ("Insert MIDI Track", Command::NewMidiTrack),
-                    ("Insert Return Track", Command::NewReturnTrack),
+                    (tr("Insert Audio Track"), Command::NewAudioTrack),
+                    (tr("Insert MIDI Track"), Command::NewMidiTrack),
+                    (tr("Insert Return Track"), Command::NewReturnTrack),
                 ] {
                     let mut button = egui::Button::new(text);
                     if let Some(label) = shortcut_label(command) {
@@ -2018,11 +2030,11 @@ impl App {
                     }
                 }
                 ui.separator();
-                if ui.button("Select Track Content").clicked() {
+                if ui.button(tr("Select Track Content")).clicked() {
                     actions.push(UiAction::SelectTrackContent(id));
                     ui.close();
                 }
-                let mut takes = egui::Button::new("Show Take Lanes");
+                let mut takes = egui::Button::new(tr("Show Take Lanes"));
                 if let Some(label) = shortcut_label(Command::ShowTakeLanes) {
                     takes = takes.shortcut_text(label);
                 }
@@ -2056,11 +2068,11 @@ impl App {
                     });
                 }
                 ui.separator();
-                if ui.button("Move up").clicked() {
+                if ui.button(tr("Move up")).clicked() {
                     actions.push(UiAction::MoveTrack { id, delta: -1 });
                     ui.close();
                 }
-                if ui.button("Move down").clicked() {
+                if ui.button(tr("Move down")).clicked() {
                     actions.push(UiAction::MoveTrack { id, delta: 1 });
                     ui.close();
                 }
@@ -2209,18 +2221,18 @@ impl App {
                     self.show_devices();
                 }
                 response.context_menu(|ui| {
-                    if ui.button("Insert Return Track").clicked() {
+                    if ui.button(tr("Insert Return Track")).clicked() {
                         add = true;
                         ui.close();
                     }
-                    if ui.button("Delete Return Track").clicked() {
+                    if ui.button(tr("Delete Return Track")).clicked() {
                         remove = Some(i);
                         ui.close();
                     }
                 });
             } else {
                 response.context_menu(|ui| {
-                    if ui.button("Insert Return Track").clicked() {
+                    if ui.button(tr("Insert Return Track")).clicked() {
                         add = true;
                         ui.close();
                     }
@@ -2903,25 +2915,35 @@ impl App {
                 ui.close();
             }
         };
-        item(ui, "Cut", Command::Cut, selected);
-        item(ui, "Copy", Command::Copy, selected);
-        item(ui, "Duplicate", Command::Duplicate, selected);
-        item(ui, "Delete", Command::Delete, selected);
+        item(ui, tr("Cut"), Command::Cut, selected);
+        item(ui, tr("Copy"), Command::Copy, selected);
+        item(ui, tr("Duplicate"), Command::Duplicate, selected);
+        item(ui, tr("Delete"), Command::Delete, selected);
         ui.separator();
         item(
             ui,
-            "Zoom to Time Selection",
+            tr("Zoom to Time Selection"),
             Command::ZoomToSelection,
             selected,
         );
-        item(ui, "Zoom Back from Time Selection", Command::ZoomBack, true);
+        item(
+            ui,
+            tr("Zoom Back from Time Selection"),
+            Command::ZoomBack,
+            true,
+        );
         ui.separator();
-        item(ui, "Deactivate Clip(s)", Command::MuteRegions, has_clips);
+        item(
+            ui,
+            tr("Deactivate Clip(s)"),
+            Command::MuteRegions,
+            has_clips,
+        );
         ui.separator();
-        item(ui, "Loop Selection", Command::ToggleLoop, selected);
+        item(ui, tr("Loop Selection"), Command::ToggleLoop, selected);
         ui.separator();
         let snap = self.project.snap;
-        let mut toggle = egui::Button::selectable(snap.enabled, "Snap to Grid");
+        let mut toggle = egui::Button::selectable(snap.enabled, tr("Snap to Grid"));
         if let Some(label) = fnoob_core::keymap::shortcut_label(Command::ToggleSnap) {
             toggle = toggle.shortcut_text(label);
         }
@@ -2929,12 +2951,12 @@ impl App {
             actions.push(UiAction::Run(Command::ToggleSnap));
             ui.close();
         }
-        ui.label(egui::RichText::new("Fixed Grid:").small().weak());
+        ui.label(egui::RichText::new(tr("Fixed Grid:")).small().weak());
         for row in Grid::ALL.chunks(5) {
             ui.horizontal(|ui| {
                 for grid in row {
                     if ui
-                        .selectable_label(snap.grid == *grid, grid.label())
+                        .selectable_label(snap.grid == *grid, tr(grid.label()))
                         .clicked()
                     {
                         actions.push(UiAction::SetGrid(*grid));
@@ -2957,11 +2979,11 @@ impl App {
         };
         item(
             ui,
-            "Narrow Grid",
+            tr("Narrow Grid"),
             Command::NarrowGrid,
             index + 1 < Grid::ALL.len(),
         );
-        item(ui, "Widen Grid", Command::WidenGrid, index > 0);
+        item(ui, tr("Widen Grid"), Command::WidenGrid, index > 0);
     }
 
     fn clip_ranges(&self) -> Vec<(Id, u64, u64)> {
@@ -3414,24 +3436,26 @@ impl App {
             crate::ui_kit::compact(ui);
             let tick = self.insert_tick;
             let exists = self.project.markers.iter().any(|m| m.tick == tick);
-            let label = if exists { "Delete" } else { "Set" };
+            let label = if exists { tr("Delete") } else { tr("Set") };
             if ui
                 .button(label)
-                .on_hover_text("Add a locator at the insert marker, or delete the one there")
+                .on_hover_text(tr(
+                    "Add a locator at the insert marker, or delete the one there",
+                ))
                 .clicked()
             {
                 actions.push(UiAction::ToggleMarkerAt(tick));
             }
             if ui
                 .button("<")
-                .on_hover_text("Jump to the previous locator")
+                .on_hover_text(tr("Jump to the previous locator"))
                 .clicked()
             {
                 actions.push(UiAction::Run(Command::PreviousMarker));
             }
             if ui
                 .button(">")
-                .on_hover_text("Jump to the next locator")
+                .on_hover_text(tr("Jump to the next locator"))
                 .clicked()
             {
                 actions.push(UiAction::Run(Command::NextMarker));
@@ -3627,16 +3651,16 @@ pub(crate) fn title_menu(ui: &mut egui::Ui) -> Option<fnoob_core::keymap::Comman
     use fnoob_core::keymap::{Command, shortcut_label};
     let mut chosen = None;
     for (text, command) in [
-        ("Cut", Command::Cut),
-        ("Copy", Command::Copy),
-        ("Paste", Command::Paste),
-        ("Duplicate", Command::Duplicate),
-        ("Delete", Command::Delete),
-        ("Rename", Command::Rename),
-        ("Group Tracks", Command::GroupTracks),
-        ("Ungroup Tracks", Command::Ungroup),
-        ("Freeze / Unfreeze Track", Command::FreezeTrack),
-        ("Freeze and Flatten Track", Command::FlattenTrack),
+        (tr("Cut"), Command::Cut),
+        (tr("Copy"), Command::Copy),
+        (tr("Paste"), Command::Paste),
+        (tr("Duplicate"), Command::Duplicate),
+        (tr("Delete"), Command::Delete),
+        (tr("Rename"), Command::Rename),
+        (tr("Group Tracks"), Command::GroupTracks),
+        (tr("Ungroup Tracks"), Command::Ungroup),
+        (tr("Freeze / Unfreeze Track"), Command::FreezeTrack),
+        (tr("Freeze and Flatten Track"), Command::FlattenTrack),
     ] {
         let mut button = egui::Button::new(text);
         if let Some(label) = shortcut_label(command) {

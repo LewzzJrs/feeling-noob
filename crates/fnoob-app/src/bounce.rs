@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use eframe::egui;
 use fnoob_core::settings::RecordFormat;
 use fnoob_engine::RenderPlan;
@@ -45,7 +46,7 @@ impl App {
         let range = self.project.loop_range;
         if range.enabled {
             let meter = self.project.meter();
-            let label = format!(
+            let label = trf!(
                 "Loop area {} to {}",
                 meter.position(range.start_tick),
                 meter.position(range.end_tick)
@@ -59,7 +60,7 @@ impl App {
             return None;
         }
         let frames = timeline.tick_to_sample(end) + u64::from(self.sample_rate()) * TAIL_SECONDS;
-        Some((0, frames, "Whole song plus a 2 second tail".to_owned()))
+        Some((0, frames, tr("Whole song plus a 2 second tail").to_owned()))
     }
 
     fn start_bounce(&mut self, format: RecordFormat, path: PathBuf) {
@@ -289,44 +290,44 @@ impl App {
             let rate = self.sample_rate();
             let mut choice = None;
             egui::Modal::new(egui::Id::unique("bounce_dialog")).show(ctx, |ui| {
-                ui.heading("Bounce to WAV");
+                ui.heading(tr("Bounce to WAV"));
                 match &range {
                     Some((_, frames, label)) => {
                         ui.label(label);
-                        ui.label(format!(
+                        ui.label(trf!(
                             "{:.1} seconds, stereo, {} Hz",
                             *frames as f64 / f64::from(rate),
                             rate
                         ));
                     }
                     None => {
-                        ui.label("The project has no regions to bounce.");
+                        ui.label(tr("The project has no regions to bounce."));
                     }
                 }
                 ui.horizontal(|ui| {
-                    ui.label("Format");
+                    ui.label(tr("Format"));
                     for option in RecordFormat::ALL {
-                        ui.selectable_value(&mut format, option, option.label());
+                        ui.selectable_value(&mut format, option, tr(option.label()));
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Render");
-                    ui.selectable_value(&mut stems, false, "Main mix");
-                    ui.selectable_value(&mut stems, true, "All tracks (stems)");
+                    ui.label(tr("Render"));
+                    ui.selectable_value(&mut stems, false, tr("Main mix"));
+                    ui.selectable_value(&mut stems, true, tr("All tracks (stems)"));
                 });
                 ui.label(if stems {
-                    "One file per track, with its effects, fader and sends. Files go into a folder you pick."
+                    tr("One file per track, with its effects, fader and sends. Files go into a folder you pick.")
                 } else {
-                    "Muted tracks are left out. The metronome is not included."
+                    tr("Muted tracks are left out. The metronome is not included.")
                 });
                 ui.horizontal(|ui| {
                     if ui
-                        .add_enabled(range.is_some(), egui::Button::new("Bounce..."))
+                        .add_enabled(range.is_some(), egui::Button::new(tr("Bounce...")))
                         .clicked()
                     {
                         choice = Some(true);
                     }
-                    if ui.button("Cancel").clicked()
+                    if ui.button(tr("Cancel")).clicked()
                         || ui.input(|i| i.key_pressed(egui::Key::Escape))
                     {
                         choice = Some(false);
@@ -340,7 +341,7 @@ impl App {
             match choice {
                 Some(true) if stems => {
                     self.bounce_dialog = None;
-                    let mut picker = rfd::FileDialog::new().set_title("Folder for the stems");
+                    let mut picker = rfd::FileDialog::new().set_title(tr("Folder for the stems"));
                     if let Some(dir) = self.project_dir.as_ref().and_then(|d| d.parent()) {
                         picker = picker.set_directory(dir);
                     }
@@ -351,8 +352,8 @@ impl App {
                 Some(true) => {
                     self.bounce_dialog = None;
                     let mut picker = rfd::FileDialog::new()
-                        .set_title("Bounce to WAV")
-                        .add_filter("WAV audio", &["wav"])
+                        .set_title(tr("Bounce to WAV"))
+                        .add_filter(tr("WAV audio"), &["wav"])
                         .set_file_name(format!("{}.wav", self.project.name));
                     if let Some(dir) = self.project_dir.as_ref().and_then(|d| d.parent()) {
                         picker = picker.set_directory(dir);
@@ -371,16 +372,16 @@ impl App {
         let progress = active.job.progress();
         let mut cancel = false;
         let heading = match (&active.freeze, &active.stems) {
-            (Some(_), _) => "Freezing...".to_owned(),
+            (Some(_), _) => tr("Freezing...").to_owned(),
             (None, Some(queue)) => {
-                format!("Exporting stem {} of {}...", queue.done + 1, queue.total)
+                trf!("Exporting stem {} of {}...", queue.done + 1, queue.total)
             }
-            (None, None) => "Bouncing...".to_owned(),
+            (None, None) => tr("Bouncing...").to_owned(),
         };
         egui::Modal::new(egui::Id::unique("bounce_progress")).show(ctx, |ui| {
             ui.heading(&heading);
             ui.add(egui::ProgressBar::new(progress).show_percentage());
-            cancel = ui.button("Cancel").clicked();
+            cancel = ui.button(tr("Cancel")).clicked();
         });
         if cancel {
             active.job.cancel();

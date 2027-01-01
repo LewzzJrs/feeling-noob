@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use crate::ui_kit::hint;
 use eframe::egui::{self, Color32, Sense, Stroke, Ui, vec2};
 use fnoob_core::edit;
@@ -63,16 +64,16 @@ impl App {
         let mut commit = false;
         let mut extract = false;
         ui.horizontal(|ui| {
-            ui.label("Groove");
+            ui.label(tr("Groove"));
             if is_midi {
                 let current = self.project.grooves.get(region.groove);
                 let grooved = current.is_some();
                 let mut pick = None;
                 let combo = egui::ComboBox::from_id_salt("clip_groove")
                     .width(120.0)
-                    .selected_text(current.map_or("None", |(g, _)| g.name.as_str()))
+                    .selected_text(current.map_or(tr("None"), |(g, _)| g.name.as_str()))
                     .show_ui(ui, |ui| {
-                        if ui.selectable_label(current.is_none(), "None").clicked() {
+                        if ui.selectable_label(current.is_none(), tr("None")).clicked() {
                             pick = Some(Pick::None);
                         }
                         for g in &self.project.grooves.templates {
@@ -82,7 +83,7 @@ impl App {
                             }
                         }
                         ui.separator();
-                        ui.weak("Add to the project");
+                        ui.weak(tr("Add to the project"));
                         for preset in self.unused_presets() {
                             if ui.selectable_label(false, preset.label()).clicked() {
                                 pick = Some(Pick::Preset(preset));
@@ -104,13 +105,15 @@ impl App {
                     });
                 }
                 commit = ui
-                    .add_enabled(grooved, egui::Button::new("Commit").small())
-                    .on_hover_text("Write the groove into the notes and turn it off")
+                    .add_enabled(grooved, egui::Button::new(tr("Commit")).small())
+                    .on_hover_text(tr("Write the groove into the notes and turn it off"))
                     .clicked();
             }
             extract = ui
-                .small_button("Extract")
-                .on_hover_text("Make a new groove from the timing and loudness of this clip")
+                .small_button(tr("Extract"))
+                .on_hover_text(tr(
+                    "Make a new groove from the timing and loudness of this clip",
+                ))
                 .clicked();
         });
         if commit {
@@ -217,7 +220,7 @@ impl App {
             egui::DragValue::new(&mut amount)
                 .range(0..=MAX_AMOUNT)
                 .speed(0.5)
-                .prefix("Groove ")
+                .prefix(tr("Groove "))
                 .suffix("%"),
         );
         let response = hint(
@@ -232,7 +235,7 @@ impl App {
             return;
         }
         let mut open = true;
-        egui::Window::new("Groove Pool")
+        egui::Window::new(tr("Groove Pool"))
             .open(&mut open)
             .default_pos([460.0, 200.0])
             .resizable(false)
@@ -241,7 +244,7 @@ impl App {
                 ui.horizontal(|ui| {
                     self.groove_amount(ui);
                     let mut added = None;
-                    ui.menu_button("Add Groove", |ui| {
+                    ui.menu_button(tr("Add Groove"), |ui| {
                         for preset in self.unused_presets() {
                             if ui.button(preset.label()).clicked() {
                                 added = Some(preset);
@@ -255,8 +258,8 @@ impl App {
                         });
                     }
                     if ui
-                        .button("Extract from Clip")
-                        .on_hover_text("Make a groove from the selected clip")
+                        .button(tr("Extract from Clip"))
+                        .on_hover_text(tr("Make a groove from the selected clip"))
                         .clicked()
                     {
                         self.extract_selected_groove();
@@ -264,7 +267,7 @@ impl App {
                 });
                 ui.separator();
                 if self.project.grooves.templates.is_empty() {
-                    ui.weak("No grooves yet. Add one, or extract one from a clip.");
+                    ui.weak(tr("No grooves yet. Add one, or extract one from a clip."));
                     return;
                 }
                 egui::ScrollArea::vertical()
@@ -286,7 +289,7 @@ impl App {
             .spacing([10.0, 6.0])
             .show(ui, |ui| {
                 for title in [
-                    "Name", "Shape", "Quantize", "Timing", "Random", "Velocity", "",
+                    tr("Name"), tr("Shape"), tr("Quantize"), tr("Timing"), tr("Random"), tr("Velocity"), "",
                 ] {
                     ui.strong(title);
                 }
@@ -301,10 +304,10 @@ impl App {
                     for (value, info) in [
                         (
                             &mut next.quantize,
-                            "Pull notes to the straight grid before the groove moves them",
+                            tr("Pull notes to the straight grid before the groove moves them"),
                         ),
-                        (&mut next.timing, "How much of the groove's timing is used"),
-                        (&mut next.random, "Move notes by a small random time"),
+                        (&mut next.timing, tr("How much of the groove's timing is used")),
+                        (&mut next.random, tr("Move notes by a small random time")),
                     ] {
                         responses.push(
                             ui.add(egui::DragValue::new(value).range(0..=100).suffix("%"))
@@ -318,7 +321,7 @@ impl App {
                                 .suffix("%"),
                         )
                         .on_hover_text(
-                            "How much of the groove's loudness is used. Below zero turns it around.",
+                            tr("How much of the groove's loudness is used. Below zero turns it around."),
                         ),
                     );
                     for response in &responses {
@@ -330,15 +333,15 @@ impl App {
                     }
                     ui.horizontal(|ui| {
                         if ui
-                            .add_enabled(!targets.is_empty(), egui::Button::new("Apply").small())
-                            .on_hover_text("Use this groove on the selected MIDI clips")
+                            .add_enabled(!targets.is_empty(), egui::Button::new(tr("Apply")).small())
+                            .on_hover_text(tr("Use this groove on the selected MIDI clips"))
                             .clicked()
                         {
                             apply = Some(groove.id);
                         }
                         if ui
-                            .small_button("Delete")
-                            .on_hover_text("Remove this groove from the project and its clips")
+                            .small_button(tr("Delete"))
+                            .on_hover_text(tr("Remove this groove from the project and its clips"))
                             .clicked()
                         {
                             delete = Some(groove.id);

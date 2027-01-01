@@ -18,6 +18,7 @@ mod groove;
 mod inspector;
 mod instrument;
 mod keys;
+mod lang;
 mod midi;
 mod midi_files;
 mod midi_map;

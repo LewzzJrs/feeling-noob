@@ -1,5 +1,6 @@
 use crate::app::{App, Pending};
 use crate::audio::{file_stem_for, unique_audio_path};
+use crate::lang::tr;
 use eframe::egui;
 use fnoob_core::catalog::Catalog;
 use fnoob_core::io::{self, PROJECT_EXTENSION, PROJECT_FILE};
@@ -185,8 +186,8 @@ impl App {
             return;
         }
         let mut picker = rfd::FileDialog::new()
-            .set_title("Export DAWproject")
-            .add_filter("DAWproject", &[EXTENSION])
+            .set_title(tr("Export DAWproject"))
+            .add_filter(tr("DAWproject"), &[EXTENSION])
             .set_file_name(format!("{}.{EXTENSION}", self.project.name));
         if let Some(dir) = self.project_dir.as_ref().and_then(|d| d.parent()) {
             picker = picker.set_directory(dir);
@@ -220,8 +221,8 @@ impl App {
             return;
         }
         let Some(path) = rfd::FileDialog::new()
-            .set_title("Import DAWproject")
-            .add_filter("DAWproject", &[EXTENSION])
+            .set_title(tr("Import DAWproject"))
+            .add_filter(tr("DAWproject"), &[EXTENSION])
             .pick_file()
         else {
             return;
@@ -230,7 +231,7 @@ impl App {
             .file_stem()
             .map_or_else(|| "Imported".to_owned(), |s| s.to_string_lossy().into());
         let mut picker = rfd::FileDialog::new()
-            .set_title("Save the imported project as")
+            .set_title(tr("Save the imported project as"))
             .set_file_name(format!("{stem}.{PROJECT_EXTENSION}"));
         if let Some(parent) = path.parent() {
             picker = picker.set_directory(parent);
@@ -294,20 +295,20 @@ impl App {
         };
         let mut open = true;
         let mut close = false;
-        egui::Window::new("DAWproject")
+        egui::Window::new(tr("DAWproject"))
             .open(&mut open)
             .default_width(460.0)
             .default_pos([420.0, 140.0])
             .show(ctx, |ui| {
-                ui.label(format!("{}:", report.title));
+                ui.label(format!("{}:", crate::lang::tr(report.title)));
                 egui::ScrollArea::vertical()
                     .max_height(320.0)
                     .show(ui, |ui| {
                         for note in &report.notes {
-                            ui.label(format!("\u{2022} {note}"));
+                            ui.label(format!("\u{2022} {}", crate::lang::trs(note)));
                         }
                     });
-                close = ui.button("Close").clicked();
+                close = ui.button(tr("Close")).clicked();
             });
         if !open || close {
             self.exchange.report = None;

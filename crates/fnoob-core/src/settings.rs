@@ -20,6 +20,25 @@ pub struct Settings {
     pub cue_volume_db: f32,
     pub solo_cues: bool,
     pub midi_out_delay_ms: f32,
+    pub language: Language,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Language {
+    #[default]
+    English,
+    Indonesian,
+}
+
+impl Language {
+    pub const ALL: [Self; 2] = [Self::English, Self::Indonesian];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::English => "English",
+            Self::Indonesian => "Bahasa Indonesia",
+        }
+    }
 }
 
 pub const MAX_RECENT: usize = 10;
@@ -159,6 +178,7 @@ mod tests {
             cue_volume_db: -3.0,
             solo_cues: true,
             midi_out_delay_ms: -3.5,
+            language: Language::Indonesian,
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);

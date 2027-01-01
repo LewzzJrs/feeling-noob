@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use fnoob_core::edit;
 use fnoob_core::midi_file::{self, MidiClip};
 use fnoob_core::model::{Id, RegionContent, TrackKind};
@@ -41,8 +42,8 @@ impl App {
         };
         let name = crate::audio::file_stem_for(&clip.name);
         let mut picker = rfd::FileDialog::new()
-            .set_title("Export MIDI Clip")
-            .add_filter("MIDI file", &MIDI_EXTENSIONS)
+            .set_title(tr("Export MIDI Clip"))
+            .add_filter(tr("MIDI file"), &MIDI_EXTENSIONS)
             .set_file_name(format!("{name}.mid"));
         if let Some(dir) = self.project_dir.as_ref().and_then(|d| d.parent()) {
             picker = picker.set_directory(dir);
@@ -64,8 +65,8 @@ impl App {
 
     pub(crate) fn import_midi(&mut self) {
         let Some(paths) = rfd::FileDialog::new()
-            .set_title("Import MIDI files")
-            .add_filter("MIDI files", &MIDI_EXTENSIONS)
+            .set_title(tr("Import MIDI files"))
+            .add_filter(tr("MIDI files"), &MIDI_EXTENSIONS)
             .pick_files()
         else {
             return;

@@ -111,6 +111,8 @@ Done in Phase 44: an instrument track can send its notes to a MIDI output port a
 
 Done in Phase 45: File > Export DAWproject and Import DAWproject exchange projects with other programs through the open `.dawproject` format: tracks, groups, returns, clips, loops, fades, warping, automation, tempo, time signatures, markers, Clip Grid clips and plugin settings. Parts that cannot be carried over are listed after each import or export.
 
+Done in Phase 46: the interface is available in English and Indonesian. Options > Language switches at once and the choice is kept in the settings.
+
 ## 4. Plugins and formats
 
 Nothing open.
@@ -119,5 +121,4 @@ Nothing open.
 
 - Signed installer (code signing)
 - Automatic updates
-- UI languages other than English
 - macOS / Linux (not planned)

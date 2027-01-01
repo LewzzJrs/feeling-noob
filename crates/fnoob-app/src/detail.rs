@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use crate::ui_kit::hint;
 use eframe::egui::{self, Color32, Layout, RichText, Sense, Stroke, Ui, vec2};
 use fnoob_core::keymap::Command;
@@ -74,7 +75,7 @@ impl App {
         ui.horizontal(|ui| {
             let clip = self.editor.open;
             if hint(
-                ui.selectable_label(clip, "Clip"),
+                ui.selectable_label(clip, tr("Clip")),
                 "Clip view: notes and settings of the selected clip (Shift+Tab).",
             )
             .clicked()
@@ -82,7 +83,7 @@ impl App {
                 self.show_clip();
             }
             if hint(
-                ui.selectable_label(!clip, "Devices"),
+                ui.selectable_label(!clip, tr("Devices")),
                 "Device view: instrument and effects of the selected track (Shift+Tab).",
             )
             .clicked()
@@ -95,7 +96,7 @@ impl App {
                 self.envelope_header(ui, id);
             }
             ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                if hint(ui.small_button("Hide"), "Hide this area (Ctrl+Alt+L).").clicked() {
+                if hint(ui.small_button(tr("Hide")), "Hide this area (Ctrl+Alt+L).").clicked() {
                     self.run(Command::ToggleDetail);
                 }
             });
@@ -113,7 +114,7 @@ impl App {
             ui.centered_and_justified(|ui| {
                 ui.label(
                     RichText::new(
-                        "Select a clip to edit it here. Double-click an empty spot on an instrument track to make one.",
+                        tr("Select a clip to edit it here. Double-click an empty spot on an instrument track to make one."),
                     )
                     .weak(),
                 );
@@ -300,7 +301,7 @@ impl App {
             painter.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
-                "The audio file is missing.",
+                tr("The audio file is missing."),
                 egui::FontId::proportional(14.0),
                 ui.visuals().weak_text_color(),
             );

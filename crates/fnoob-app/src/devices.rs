@@ -1,3 +1,4 @@
+use crate::lang::tr;
 use eframe::egui::{Response, Slider, Ui};
 use fnoob_core::effects::{BuiltinEffect, DelaySync, FilterMode, MAX_DELAY_MS, SaturatorCurve};
 use fnoob_core::model::{Id, Instrument, PluginSlot, Project};
@@ -29,7 +30,7 @@ fn slider(
     text: &str,
     suffix: &str,
 ) -> Response {
-    ui.add(Slider::new(value, range).text(text).suffix(suffix))
+    ui.add(Slider::new(value, range).text(tr(text)).suffix(suffix))
 }
 
 fn log_slider(
@@ -42,7 +43,7 @@ fn log_slider(
     ui.add(
         Slider::new(value, range)
             .logarithmic(true)
-            .text(text)
+            .text(tr(text))
             .suffix(suffix),
     )
 }
@@ -129,9 +130,9 @@ pub fn effect_controls(ui: &mut Ui, effect: &mut BuiltinEffect) -> Vec<Response>
         }
         BuiltinEffect::Delay(p) => {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Time");
+                ui.label(tr("Time"));
                 for sync in DelaySync::ALL {
-                    let response = ui.selectable_value(&mut p.sync, sync, sync.label());
+                    let response = ui.selectable_value(&mut p.sync, sync, tr(sync.label()));
                     responses.push(response);
                 }
             });
@@ -146,7 +147,7 @@ pub fn effect_controls(ui: &mut Ui, effect: &mut BuiltinEffect) -> Vec<Response>
             }
             responses.push(slider(ui, &mut p.feedback, 0.0..=0.95, "Feedback", ""));
             responses.push(slider(ui, &mut p.mix, 0.0..=1.0, "Mix", ""));
-            responses.push(ui.checkbox(&mut p.ping_pong, "Ping-pong"));
+            responses.push(ui.checkbox(&mut p.ping_pong, tr("Ping-pong")));
         }
         BuiltinEffect::Reverb(p) => {
             responses.push(slider(ui, &mut p.size, 0.0..=1.0, "Size", ""));
@@ -168,7 +169,7 @@ pub fn effect_controls(ui: &mut Ui, effect: &mut BuiltinEffect) -> Vec<Response>
         BuiltinEffect::AutoFilter(p) => {
             ui.horizontal(|ui| {
                 for mode in FilterMode::ALL {
-                    responses.push(ui.selectable_value(&mut p.mode, mode, mode.label()));
+                    responses.push(ui.selectable_value(&mut p.mode, mode, tr(mode.label())));
                 }
             });
             responses.push(log_slider(
@@ -198,7 +199,7 @@ pub fn effect_controls(ui: &mut Ui, effect: &mut BuiltinEffect) -> Vec<Response>
         BuiltinEffect::Saturator(p) => {
             ui.horizontal(|ui| {
                 for curve in SaturatorCurve::ALL {
-                    responses.push(ui.selectable_value(&mut p.curve, curve, curve.label()));
+                    responses.push(ui.selectable_value(&mut p.curve, curve, tr(curve.label())));
                 }
             });
             responses.push(slider(ui, &mut p.drive_db, 0.0..=36.0, "Drive", " dB"));
@@ -234,9 +235,9 @@ pub fn effect_controls(ui: &mut Ui, effect: &mut BuiltinEffect) -> Vec<Response>
             responses.push(slider(ui, &mut p.gain_db, -60.0..=24.0, "Gain", " dB"));
             responses.push(slider(ui, &mut p.width, 0.0..=2.0, "Width", ""));
             ui.horizontal(|ui| {
-                responses.push(ui.checkbox(&mut p.mono, "Mono"));
-                responses.push(ui.checkbox(&mut p.invert_left, "Invert L"));
-                responses.push(ui.checkbox(&mut p.invert_right, "Invert R"));
+                responses.push(ui.checkbox(&mut p.mono, tr("Mono")));
+                responses.push(ui.checkbox(&mut p.invert_left, tr("Invert L")));
+                responses.push(ui.checkbox(&mut p.invert_right, tr("Invert R")));
             });
         }
     }

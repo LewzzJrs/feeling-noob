@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::piano_roll::note_name;
 use eframe::egui::{self, Response, RichText, Slider, Ui};
 use fnoob_core::model::{
@@ -39,17 +40,17 @@ fn envelope_controls(ui: &mut Ui, fields: EnvelopeFields) -> Vec<Response> {
             ui.add(
                 Slider::new(value, time.clone())
                     .logarithmic(true)
-                    .suffix(" ms")
+                    .suffix(tr(" ms"))
                     .text(label),
             ),
         );
     }
-    responses.push(ui.add(Slider::new(fields.sustain, 0.0..=1.0).text("Sustain")));
+    responses.push(ui.add(Slider::new(fields.sustain, 0.0..=1.0).text(tr("Sustain"))));
     responses.push(
         ui.add(
             Slider::new(fields.level_db, MIN_LEVEL_DB..=MAX_LEVEL_DB)
-                .suffix(" dB")
-                .text("Level"),
+                .suffix(tr(" dB"))
+                .text(tr("Level")),
         ),
     );
     responses
@@ -73,7 +74,7 @@ impl App {
 
     fn sample_name(&self, file: Option<Id>) -> String {
         file.and_then(|id| self.project.audio_file(id)).map_or_else(
-            || "(empty)".to_owned(),
+            || tr("(empty)").to_owned(),
             |f| {
                 f.path
                     .rsplit(['/', '\\'])
@@ -86,8 +87,8 @@ impl App {
 
     fn load_sample(&mut self, track: Id, target: SampleTarget) {
         let Some(source) = rfd::FileDialog::new()
-            .set_title("Load sample")
-            .add_filter("Audio files", &fnoob_engine::decode::AUDIO_EXTENSIONS)
+            .set_title(tr("Load sample"))
+            .add_filter(tr("Audio files"), &fnoob_engine::decode::AUDIO_EXTENSIONS)
             .pick_file()
         else {
             return;
@@ -121,13 +122,13 @@ impl App {
 
     pub(crate) fn sampler_controls(&mut self, ui: &mut Ui, track: Id, params: SamplerParams) {
         ui.horizontal(|ui| {
-            ui.label("Sample");
+            ui.label(tr("Sample"));
             ui.label(RichText::new(self.sample_name(params.file)).strong());
-            if ui.button("Load...").clicked() {
+            if ui.button(tr("Load...")).clicked() {
                 self.load_sample(track, SampleTarget::Sampler);
             }
             if ui
-                .add_enabled(params.file.is_some(), egui::Button::new("Clear"))
+                .add_enabled(params.file.is_some(), egui::Button::new(tr("Clear")))
                 .clicked()
             {
                 self.edit(|p| {
@@ -146,7 +147,7 @@ impl App {
         let mut responses = vec![
             ui.add(
                 Slider::new(&mut next.root_pitch, 0..=127)
-                    .text("Root note")
+                    .text(tr("Root note"))
                     .custom_formatter(|v, _| note_name(v as u8)),
             ),
         ];
@@ -165,7 +166,7 @@ impl App {
                 set_instrument(p, track, Instrument::Sampler(next));
             });
         }
-        if ui.button("Reset").clicked() {
+        if ui.button(tr("Reset")).clicked() {
             self.edit(|p| {
                 set_instrument(
                     p,
@@ -184,12 +185,12 @@ impl App {
         let mut responses = vec![
             ui.add(
                 Slider::new(&mut next.level_db, MIN_LEVEL_DB..=MAX_LEVEL_DB)
-                    .suffix(" dB")
-                    .text("Level"),
+                    .suffix(tr(" dB"))
+                    .text(tr("Level")),
             ),
         ];
         ui.label(
-            RichText::new(format!(
+            RichText::new(trf!(
                 "Pads play from {} upward. Load a WAV file into each pad.",
                 note_name(DRUM_BASE_PITCH)
             ))
@@ -210,7 +211,7 @@ impl App {
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
                                 if ui
-                                    .add_enabled(pad.file.is_some(), egui::Button::new("Play"))
+                                    .add_enabled(pad.file.is_some(), egui::Button::new(tr("Play")))
                                     .clicked()
                                 {
                                     play = Some(pitch);
@@ -219,13 +220,13 @@ impl App {
                             });
                             ui.label(RichText::new(self.sample_name(pad.file)).small());
                             ui.horizontal(|ui| {
-                                if ui.small_button("Load").clicked() {
+                                if ui.small_button(tr("Load")).clicked() {
                                     load = Some(index);
                                 }
                                 if ui
                                     .add_enabled(
                                         pad.file.is_some(),
-                                        egui::Button::new("Clear").small(),
+                                        egui::Button::new(tr("Clear")).small(),
                                     )
                                     .clicked()
                                 {
@@ -235,11 +236,12 @@ impl App {
                             responses.push(
                                 ui.add(
                                     Slider::new(&mut pad.gain_db, MIN_LEVEL_DB..=MAX_LEVEL_DB)
-                                        .suffix(" dB"),
+                                        .suffix(tr(" dB")),
                                 ),
                             );
-                            responses
-                                .push(ui.add(Slider::new(&mut pad.pan, -1.0..=1.0).text("Pan")));
+                            responses.push(
+                                ui.add(Slider::new(&mut pad.pan, -1.0..=1.0).text(tr("Pan"))),
+                            );
                         });
                     }
                     ui.end_row();
@@ -274,7 +276,7 @@ impl App {
     pub(crate) fn synth_controls(&mut self, ui: &mut Ui, track: Id, params: SynthParams) {
         let mut waveform = params.waveform;
         ui.horizontal(|ui| {
-            ui.label("Waveform");
+            ui.label(tr("Waveform"));
             for w in Waveform::ALL {
                 ui.selectable_value(&mut waveform, w, w.label());
             }
@@ -304,7 +306,7 @@ impl App {
                 set_instrument(p, track, Instrument::BasicSynth(next));
             });
         }
-        if ui.button("Reset").clicked() {
+        if ui.button(tr("Reset")).clicked() {
             self.edit(|p| set_instrument(p, track, Instrument::BasicSynth(SynthParams::default())));
         }
     }
@@ -320,9 +322,9 @@ impl App {
             ui.add(
                 Slider::new(&mut next.ratio, 0.25..=16.0)
                     .logarithmic(true)
-                    .text("Ratio"),
+                    .text(tr("Ratio")),
             ),
-            ui.add(Slider::new(&mut next.amount, 0.0..=10.0).text("Amount")),
+            ui.add(Slider::new(&mut next.amount, 0.0..=10.0).text(tr("Amount"))),
         ];
         responses.extend(envelope_controls(
             ui,
@@ -339,7 +341,7 @@ impl App {
                 set_instrument(p, track, Instrument::FmSynth(next));
             });
         }
-        if ui.button("Reset").clicked() {
+        if ui.button(tr("Reset")).clicked() {
             self.edit(|p| {
                 set_instrument(
                     p,

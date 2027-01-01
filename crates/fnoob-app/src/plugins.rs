@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf, trs};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use eframe::egui;
@@ -55,10 +56,10 @@ impl InstrumentChoice {
 
     pub fn detail(&self) -> String {
         match self {
-            Self::BasicSynth => "Built-in synthesizer".to_owned(),
-            Self::FmSynth => "Two-operator FM synthesizer".to_owned(),
-            Self::Sampler => "Plays one sample across the keyboard".to_owned(),
-            Self::DrumSampler => "16 one-shot pads".to_owned(),
+            Self::BasicSynth => tr("Built-in synthesizer").to_owned(),
+            Self::FmSynth => tr("Two-operator FM synthesizer").to_owned(),
+            Self::Sampler => tr("Plays one sample across the keyboard").to_owned(),
+            Self::DrumSampler => tr("16 one-shot pads").to_owned(),
             Self::Vst3(entry) => entry.detail(),
         }
     }
@@ -676,30 +677,30 @@ impl App {
         let mut rescan = false;
         let mut add_folder = false;
         let mut remove_folder = None;
-        egui::Window::new("Plugin Manager")
+        egui::Window::new(tr("Plugin Manager"))
             .open(&mut open)
             .default_size([560.0, 480.0])
             .show(ctx, |ui| {
-                ui.label("Folders");
+                ui.label(tr("Folders"));
                 for folder in standard_plugin_folders() {
                     ui.label(folder.display().to_string());
                 }
                 for (index, folder) in self.settings.plugin_folders.iter().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(folder);
-                        if ui.small_button("Remove").clicked() {
+                        if ui.small_button(tr("Remove")).clicked() {
                             remove_folder = Some(index);
                         }
                     });
                 }
                 ui.horizontal(|ui| {
-                    add_folder = ui.button("Add folder...").clicked();
+                    add_folder = ui.button(tr("Add folder...")).clicked();
                     let scanning = self.plugins.scan.as_ref();
                     if let Some(job) = scanning {
                         ui.spinner();
-                        ui.label(format!("Scanning {} of {}", job.done, job.total));
+                        ui.label(trf!("Scanning {} of {}", job.done, job.total));
                     } else {
-                        rescan = ui.button("Rescan").clicked();
+                        rescan = ui.button(tr("Rescan")).clicked();
                     }
                 });
                 ui.separator();
@@ -709,12 +710,16 @@ impl App {
                             ui.label(&entry.class.name);
                             ui.label(&entry.class.vendor);
                             ui.label(if entry.class.instrument {
-                                "Instrument"
+                                tr("Instrument")
                             } else {
-                                "Effect"
+                                tr("Effect")
                             });
-                            ui.label(if entry.is_clap() { "CLAP" } else { "VST3" });
-                            ui.label("OK");
+                            ui.label(if entry.is_clap() {
+                                tr("CLAP")
+                            } else {
+                                tr("VST3")
+                            });
+                            ui.label(tr("OK"));
                             ui.end_row();
                         }
                         for failed in &self.plugins.catalog.failed {
@@ -725,8 +730,8 @@ impl App {
                             ui.label("");
                             ui.label("");
                             ui.label("");
-                            ui.colored_label(ui.visuals().warn_fg_color, "Failed")
-                                .on_hover_text(&failed.reason);
+                            ui.colored_label(ui.visuals().warn_fg_color, tr("Failed"))
+                                .on_hover_text(trs(&failed.reason));
                             ui.end_row();
                         }
                     });
@@ -739,7 +744,7 @@ impl App {
         }
         if add_folder
             && let Some(folder) = rfd::FileDialog::new()
-                .set_title("Add plugin folder")
+                .set_title(tr("Add plugin folder"))
                 .pick_folder()
         {
             self.settings

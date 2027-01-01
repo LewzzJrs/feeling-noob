@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use eframe::egui::{self, RichText, Ui};
 use fnoob_core::model::{MidiOut, TrackKind};
 use fnoob_engine::Command as EngineCommand;
@@ -86,9 +87,9 @@ impl App {
     pub(crate) fn midi_out_options(&self, ui: &mut Ui, chosen: &mut Option<MidiOut>) -> bool {
         let mut changed = false;
         ui.separator();
-        ui.label(RichText::new("MIDI to hardware").small().weak());
+        ui.label(RichText::new(tr("MIDI to hardware")).small().weak());
         if self.midi_out.ports.is_empty() {
-            ui.label(RichText::new("No MIDI outputs found").weak());
+            ui.label(RichText::new(tr("No MIDI outputs found")).weak());
         }
         for port in &self.midi_out.ports {
             let on = chosen.as_ref().is_some_and(|c| c.port == port.id);
@@ -106,14 +107,14 @@ impl App {
 
     pub(crate) fn midi_out_delay(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.label("MIDI output delay");
+            ui.label(tr("MIDI output delay"));
             let response = crate::ui_kit::hint(
                 ui.add(
                     egui::DragValue::new(&mut self.settings.midi_out_delay_ms)
                         .range(-100.0..=100.0)
                         .speed(0.1)
                         .max_decimals(1)
-                        .suffix(" ms"),
+                        .suffix(tr(" ms")),
                 ),
                 "Moves notes sent to hardware later, or earlier with a negative value, until they line up with the audio.",
             );

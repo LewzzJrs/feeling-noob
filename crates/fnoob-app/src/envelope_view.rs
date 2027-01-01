@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::timeline::{automation_label, device_effect, device_params};
 use crate::ui_kit::hint;
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, vec2};
@@ -24,7 +25,7 @@ enum Change {
 fn text(param: AutomationParam, value: f32) -> String {
     match param {
         AutomationParam::Volume | AutomationParam::Send(_) if value <= envelope::LOWEST_DB => {
-            "silent".to_owned()
+            tr("silent").to_owned()
         }
         AutomationParam::Volume | AutomationParam::Send(_) => format!("{value:+.1} dB"),
         AutomationParam::Pan => format!("Pan {value:+.2}"),
@@ -65,7 +66,7 @@ impl App {
     pub(crate) fn envelope_header(&mut self, ui: &mut Ui, id: Id) {
         ui.separator();
         if hint(
-            ui.selectable_label(self.envelopes.open, "Envelopes"),
+            ui.selectable_label(self.envelopes.open, tr("Envelopes")),
             "Clip envelopes: change volume, pan, sends or effects inside this clip only.",
         )
         .clicked()
@@ -97,8 +98,8 @@ impl App {
             });
         let used = !region.envelopes.lane(current).is_empty();
         let clear = ui
-            .add_enabled(used, egui::Button::new("Clear"))
-            .on_hover_text("Delete every point of this envelope")
+            .add_enabled(used, egui::Button::new(tr("Clear")))
+            .on_hover_text(tr("Delete every point of this envelope"))
             .clicked();
         self.envelopes.param = picked;
         if clear {
@@ -178,7 +179,7 @@ impl App {
             painter.text(
                 body.center_top() + vec2(0.0, 6.0),
                 Align2::CENTER_TOP,
-                "Click to add a point. The line shown now means no change to the track.",
+                tr("Click to add a point. The line shown now means no change to the track."),
                 FontId::proportional(12.0),
                 ui.visuals().weak_text_color(),
             );
@@ -213,7 +214,7 @@ impl App {
             );
             let hot = response.hovered() || response.dragged();
             painter.circle_filled(center, if hot { 5.5 } else { 4.5 }, LINE);
-            let response = response.on_hover_text(format!(
+            let response = response.on_hover_text(trf!(
                 "{}. Right-click for the curve or to delete.",
                 text(param, point.value)
             ));
@@ -221,11 +222,14 @@ impl App {
                 grabbed = Some(index);
             }
             response.context_menu(|ui| {
-                for (label, curve) in [("Straight", 0.0), ("Slow start", 0.6), ("Fast start", -0.6)]
-                {
+                for (label, curve) in [
+                    (tr("Straight"), 0.0),
+                    (tr("Slow start"), 0.6),
+                    (tr("Fast start"), -0.6),
+                ] {
                     if ui
                         .selectable_label((point.curve - curve).abs() < 0.01, label)
-                        .on_hover_text("Shape of the line from this point to the next")
+                        .on_hover_text(tr("Shape of the line from this point to the next"))
                         .clicked()
                     {
                         change = Some(Change::Curve(index, curve));
@@ -233,7 +237,7 @@ impl App {
                     }
                 }
                 ui.separator();
-                if ui.button("Delete point").clicked() {
+                if ui.button(tr("Delete point")).clicked() {
                     change = Some(Change::Delete(index));
                     ui.close();
                 }

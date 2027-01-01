@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::{tr, trf};
 use crate::mixer::MixTarget;
 use eframe::egui::{self, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, StrokeKind};
 use fnoob_core::midi_map::{self, MapTarget};
@@ -93,7 +94,7 @@ impl App {
         }
         let response = ui
             .interact(rect, ui.scope_id().with(("midi_map", target)), Sense::click())
-            .on_hover_text(format!(
+            .on_hover_text(trf!(
                 "{}: click, then move a control on your MIDI controller. Right-click removes the mapping.",
                 midi_map::describe(&self.project, target)
             ));
@@ -133,7 +134,7 @@ impl App {
             return;
         };
         ui.separator();
-        ui.label(RichText::new("MIDI Map").small().strong());
+        ui.label(RichText::new(tr("MIDI Map")).small().strong());
         ui.horizontal_wrapped(|ui| {
             for (index, info) in effect.params().iter().enumerate() {
                 let target = MapTarget::Device(slot.id, index as u8);
@@ -144,7 +145,7 @@ impl App {
                 let response = ui
                     .selectable_label(self.midi_map.learn == Some(target), text)
                     .on_hover_text(
-                        "Click, then move a control on your MIDI controller. Right-click removes the mapping.",
+                        tr("Click, then move a control on your MIDI controller. Right-click removes the mapping."),
                     );
                 if response.clicked() {
                     self.midi_map.learn = Some(target);
@@ -164,29 +165,29 @@ impl App {
         }
         let mut open = true;
         let mut remove = None;
-        egui::Window::new("MIDI Map")
+        egui::Window::new(tr("MIDI Map"))
             .open(&mut open)
             .default_width(280.0)
             .anchor(Align2::RIGHT_BOTTOM, [-16.0, -48.0])
             .resizable(false)
             .show(ctx, |ui| {
                 let status = match self.midi_map.learn {
-                    Some(target) => format!(
+                    Some(target) => trf!(
                         "Move a control on your MIDI controller for {}.",
                         midi_map::describe(&self.project, target)
                     ),
-                    None => "Click a blue control, then move a knob, fader or button on your MIDI controller.".to_owned(),
+                    None => tr("Click a blue control, then move a knob, fader or button on your MIDI controller.").to_owned(),
                 };
                 ui.label(status);
                 if self.midi.is_none() {
                     ui.label(
-                        RichText::new("No MIDI input is open. Choose one in Audio and MIDI Settings.")
+                        RichText::new(tr("No MIDI input is open. Choose one in Audio and MIDI Settings."))
                             .weak(),
                     );
                 }
                 if let Some(seen) = self.midi_map.seen {
                     ui.label(
-                        RichText::new(format!(
+                        RichText::new(trf!(
                             "Last received: CC {} = {} on channel {}",
                             seen.controller,
                             seen.value,
@@ -197,13 +198,13 @@ impl App {
                 }
                 ui.separator();
                 if self.project.midi_map.is_empty() {
-                    ui.label(RichText::new("No mappings yet.").weak());
+                    ui.label(RichText::new(tr("No mappings yet.")).weak());
                 }
                 egui::Grid::new("midi_map_list").striped(true).show(ui, |ui| {
                     for mapping in &self.project.midi_map {
-                        ui.label(format!("Ch {} CC {}", mapping.channel + 1, mapping.controller));
+                        ui.label(trf!("Ch {} CC {}", mapping.channel + 1, mapping.controller));
                         ui.label(midi_map::describe(&self.project, mapping.target));
-                        if ui.small_button("Remove").clicked() {
+                        if ui.small_button(tr("Remove")).clicked() {
                             remove = Some(mapping.target);
                         }
                         ui.end_row();

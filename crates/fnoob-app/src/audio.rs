@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::lang::tr;
 use fnoob_core::edit;
 use fnoob_core::io::AUDIO_DIR;
 use fnoob_core::model::{Id, TrackKind};
@@ -321,8 +322,8 @@ impl App {
 
     pub(crate) fn import_audio(&mut self) {
         let Some(sources) = rfd::FileDialog::new()
-            .set_title("Import audio files")
-            .add_filter("Audio files", &decode::AUDIO_EXTENSIONS)
+            .set_title(tr("Import audio files"))
+            .add_filter(tr("Audio files"), &decode::AUDIO_EXTENSIONS)
             .pick_files()
         else {
             return;

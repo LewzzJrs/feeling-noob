@@ -6,7 +6,7 @@ pub fn hint(response: Response, text: &str) -> Response {
     if response.hovered() {
         response
             .ctx
-            .data_mut(|d| d.insert_temp(egui::Id::unique(INFO), text.to_owned()));
+            .data_mut(|d| d.insert_temp(egui::Id::unique(INFO), crate::lang::trs(text)));
     }
     response
 }

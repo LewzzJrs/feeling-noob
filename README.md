@@ -17,6 +17,7 @@ The first usable version aims to cover the basics of recording and arranging:
 - Project save/load with backups and autosave
 - Export to WAV
 - DAWproject import and export
+- Interface in English and Indonesian
 - Keyboard-driven workflow
 
 The full plan is in [SPEC.md](SPEC.md). Features planned for later are in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -91,6 +92,8 @@ cargo test --workspace -- --ignored --nocapture
 | `crates/fnoob-app` | The desktop app (egui). |
 
 The audio callback never allocates, locks, or does file I/O. Debug builds and tests enforce the no-allocation rule with `assert_no_alloc`.
+
+Interface texts are written in English in the code. `crates/fnoob-app/lang/id.txt` holds the Indonesian text for each of them, one per line, separated by a tab.
 
 Settings are stored in `%APPDATA%\feeling-noob\settings.json`, and the scanned plugin list in `%APPDATA%\feeling-noob\plugins.json`.
 
