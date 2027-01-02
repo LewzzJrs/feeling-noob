@@ -11,6 +11,7 @@ try {
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item "target\release\fnoob-app.exe", "target\release\fnoob-scan.exe", "LICENSE" $stage
     Copy-Item "installer\install.ps1", "installer\uninstall.ps1", "installer\Install.cmd", "installer\Uninstall.cmd" $stage
+    & "$PSScriptRoot\third-party.ps1" -OutFile (Join-Path $root "$stage\THIRD-PARTY.txt")
     $zip = Join-Path "dist" "$name.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip

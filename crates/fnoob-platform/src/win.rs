@@ -2,6 +2,13 @@ use windows_sys::Win32::System::StationsAndDesktops::{
     CreateDesktopW, DESKTOP_CREATEMENU, DESKTOP_CREATEWINDOW, DESKTOP_ENUMERATE,
     DESKTOP_HOOKCONTROL, DESKTOP_READOBJECTS, DESKTOP_WRITEOBJECTS, SetThreadDesktop,
 };
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+
+pub fn end_process_now(code: u32) {
+    unsafe {
+        TerminateProcess(GetCurrentProcess(), code);
+    }
+}
 
 pub fn move_thread_to_hidden_desktop() -> bool {
     let name: Vec<u16> = "fnoob-scan-hidden"

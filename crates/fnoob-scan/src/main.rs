@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use fnoob_core::catalog::{ScanClass, ScanReport};
+use fnoob_core::catalog::{ScanClass, ScanReport, WATCH_PARENT};
 use fnoob_platform::plugin::scan;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -10,6 +10,15 @@ fn main() -> ExitCode {
         eprintln!("usage: fnoob-scan <plugin.vst3 or plugin.clap>");
         return ExitCode::from(2);
     };
+    if std::env::args_os()
+        .nth(2)
+        .is_some_and(|a| a == WATCH_PARENT)
+    {
+        std::thread::spawn(|| {
+            let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+            fnoob_platform::win::end_process_now(3);
+        });
+    }
     fnoob_platform::win::move_thread_to_hidden_desktop();
     let result = scan(&path);
     let ok = result.is_ok();

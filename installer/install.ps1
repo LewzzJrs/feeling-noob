@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 $source = $PSScriptRoot
 $version = (Get-Item (Join-Path $source "fnoob-app.exe")).VersionInfo.ProductVersion
-$files = "fnoob-app.exe", "fnoob-scan.exe", "LICENSE", "uninstall.ps1", "Uninstall.cmd"
+$files = "fnoob-app.exe", "fnoob-scan.exe", "LICENSE", "THIRD-PARTY.txt", "uninstall.ps1", "Uninstall.cmd"
 $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\feeling-noob"
 
 function Update-Files {

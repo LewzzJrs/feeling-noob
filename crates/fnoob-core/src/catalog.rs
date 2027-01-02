@@ -121,6 +121,8 @@ impl Catalog {
     }
 }
 
+pub const WATCH_PARENT: &str = "--watch-parent";
+
 pub fn parse_report(line: &str) -> Result<ScanReport, String> {
     serde_json::from_str(line).map_err(|e| format!("unreadable scan result: {e}"))
 }

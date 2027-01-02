@@ -186,8 +186,9 @@ fn scan_one(scanner: &Path, plugin: &Path) -> ScanReport {
     };
     let child = Command::new(scanner)
         .arg(plugin)
+        .arg(fnoob_core::catalog::WATCH_PARENT)
         .creation_flags(CREATE_NO_WINDOW)
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn();

@@ -16,7 +16,7 @@ if (Test-Path $ShortcutDir) {
 if (-not $SkipRegistry) {
     Remove-Item -Force -ErrorAction SilentlyContinue "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\feeling-noob"
 }
-foreach ($file in "fnoob-app.exe", "fnoob-scan.exe", "LICENSE", "Uninstall.cmd", "uninstall.ps1") {
+foreach ($file in "fnoob-app.exe", "fnoob-scan.exe", "LICENSE", "THIRD-PARTY.txt", "Uninstall.cmd", "uninstall.ps1") {
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $InstallDir $file)
 }
 if (-not (Get-ChildItem $InstallDir -ErrorAction SilentlyContinue)) {
