@@ -71,8 +71,9 @@ An installed copy asks GitHub once a day for the newest version number and shows
 To publish a version:
 
 1. Raise `version` in the `[workspace.package]` part of `Cargo.toml`.
-2. Run `installer\make-package.ps1`.
-3. Create a GitHub release and attach both the ZIP and `update.json` from `dist`.
+2. Check the dependencies with `cargo audit` (install it once with `cargo install cargo-audit --locked`).
+3. Run `installer\make-package.ps1`.
+4. Create a GitHub release and attach both the ZIP and `update.json` from `dist`.
 
 The app reads `update.json` from the release marked as latest, so a release without that file is not offered.
 
