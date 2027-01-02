@@ -31,6 +31,7 @@ mod quantize;
 mod session;
 mod timeline;
 mod ui_kit;
+mod update;
 mod versions;
 mod waveform;
 

@@ -64,6 +64,18 @@ powershell -ExecutionPolicy Bypass -File installer\make-package.ps1
 
 This writes `dist\feeling-noob-<version>-windows-x64.zip`. Unzip it and run `Install.cmd`. The app is installed for the current user in `%LOCALAPPDATA%\Programs\feeling-noob`, gets a Start menu entry, and shows up in Windows "Installed apps". `Uninstall.cmd` (or Installed apps) removes it and keeps your projects and settings.
 
+## Updates
+
+An installed copy asks GitHub once a day for the newest version number and shows a button in the menu bar when there is one. Nothing is downloaded or installed until you click. **Options > Check for Updates** looks at once and holds the switch for the daily check. Copies started from a build folder never check on their own.
+
+To publish a version:
+
+1. Raise `version` in the `[workspace.package]` part of `Cargo.toml`.
+2. Run `installer\make-package.ps1`.
+3. Create a GitHub release and attach both the ZIP and `update.json` from `dist`.
+
+The app reads `update.json` from the release marked as latest, so a release without that file is not offered.
+
 ## Tests
 
 ```powershell

@@ -108,6 +108,7 @@ pub(crate) enum Pending {
     OpenPath(PathBuf),
     Template(PathBuf),
     Quit,
+    Update,
 }
 
 struct NewTracksDialog {
@@ -156,6 +157,7 @@ pub struct App {
     pub(crate) event_list: crate::event_list::EventList,
     pub(crate) versions: crate::versions::Versions,
     pub(crate) exchange: crate::dawproject::Exchange,
+    pub(crate) updates: crate::update::Updates,
     pub(crate) drag: Option<Drag>,
     pub(crate) renaming: Option<(Id, String)>,
     pub(crate) editor: Editor,
@@ -325,6 +327,7 @@ impl App {
             event_list: Default::default(),
             versions: Default::default(),
             exchange: Default::default(),
+            updates: Default::default(),
             stopped_tick: 0,
             show_settings: false,
             new_tracks: None,
@@ -343,6 +346,7 @@ impl App {
             app.saved = app.project.clone();
         }
         app.check_startup_recovery();
+        app.start_updates();
         if let Some(dir) = open {
             app.open_dir(dir);
         }
@@ -1326,6 +1330,12 @@ impl App {
                 self.discard_autosave();
                 self.allow_close = true;
             }
+            Pending::Update => {
+                if self.install_update() {
+                    self.discard_autosave();
+                    self.allow_close = true;
+                }
+            }
         }
     }
 
@@ -1789,7 +1799,15 @@ impl App {
                     }
                 });
                 self.menu_item(ui, "Audio and MIDI Settings...", Command::OpenSettings);
+                self.menu_action(ui, "Check for Updates...", Self::show_updates);
             });
+            if let Some(version) = self.new_version() {
+                let button = egui::Button::new(trf!("Update to {version}"))
+                    .fill(ui.visuals().selection.bg_fill);
+                if ui.add(button).clicked() {
+                    self.show_updates();
+                }
+            }
         });
     }
 
@@ -2256,6 +2274,7 @@ impl eframe::App for App {
         self.project_settings_window(&ctx);
         self.versions_window(&ctx);
         self.exchange_window(&ctx);
+        self.update_window(&ctx);
         self.cleanup_window(&ctx);
         self.recovery_window(&ctx);
         self.marker_rename_window(&ctx);

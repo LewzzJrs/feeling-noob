@@ -113,6 +113,8 @@ Done in Phase 45: File > Export DAWproject and Import DAWproject exchange projec
 
 Done in Phase 46: the interface is available in English and Indonesian. Options > Language switches at once and the choice is kept in the settings.
 
+Done in Phase 47: an installed copy looks for a new version once a day, downloads it on request, checks it and installs it with a restart. Options > Check for Updates looks at once, and the daily check can be turned off there.
+
 ## 4. Plugins and formats
 
 Nothing open.
@@ -120,5 +122,4 @@ Nothing open.
 ## 5. Platform and release
 
 - Signed installer (code signing)
-- Automatic updates
 - macOS / Linux (not planned)

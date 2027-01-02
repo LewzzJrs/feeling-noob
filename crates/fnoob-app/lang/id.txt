@@ -932,3 +932,35 @@ Swing	Swing
 Gain {} dB	Gain {1} dB
 Unmute	Unmute
 Mute	Mute
+Check for Updates...	Periksa Pembaruan...
+Update to {}	Perbarui ke {1}
+Updates	Pembaruan
+Installed version: {}	Versi terpasang: {1}
+Downloading the update...	Mengunduh pembaruan...
+Looking for a new version...	Mencari versi baru...
+Check Now	Periksa Sekarang
+You have the newest version.	Kamu sudah memakai versi terbaru.
+Version {} is available.	Versi {1} tersedia.
+Download ({} MB)	Unduh ({1} MB)
+Release Page	Halaman Rilis
+This copy was not installed with the installer, so it cannot update itself.	Salinan ini tidak dipasang lewat installer, jadi tidak bisa memperbarui dirinya sendiri.
+Version {} is ready to install.	Versi {1} siap dipasang.
+Install and Restart	Pasang dan Mulai Ulang
+Close the app, install the new version and start it again. Unsaved changes are asked about first.	Tutup aplikasi, pasang versi baru, lalu buka lagi. Perubahan yang belum disimpan ditanyakan dulu.
+Update problem: {}	Masalah pembaruan: {1*}
+Look for new versions once a day	Cari versi baru sekali sehari
+The app asks GitHub for the newest version number. Nothing about you or your projects is sent.	Aplikasi menanyakan nomor versi terbaru ke GitHub. Tidak ada data tentang kamu atau proyekmu yang dikirim.
+The update was not installed: {}	Pembaruan tidak terpasang: {1*}
+Finish the recording, import or export first.	Selesaikan dulu rekaman, impor, atau ekspor.
+feeling-noob did not close in time	feeling-noob tidak tertutup tepat waktu
+this Windows version has no curl.exe	versi Windows ini tidak punya curl.exe
+no connection to the update server	tidak ada koneksi ke server pembaruan
+no published version was found	belum ada versi yang dirilis
+the update server did not answer in time	server pembaruan tidak menjawab tepat waktu
+the download failed	unduhan gagal
+the download could not be checked	unduhan tidak bisa diperiksa
+the downloaded file is damaged or was changed	file unduhan rusak atau berubah
+the downloaded package cannot be opened	paket unduhan tidak bisa dibuka
+the downloaded package is gone	paket unduhan sudah tidak ada
+the update information cannot be read	informasi pembaruan tidak terbaca
+the update information is not valid	informasi pembaruan tidak sah

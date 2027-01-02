@@ -20,4 +20,5 @@ pub mod session;
 pub mod settings;
 pub mod takes;
 pub mod time;
+pub mod update;
 pub mod versions;

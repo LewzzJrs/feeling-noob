@@ -14,7 +14,15 @@ try {
     $zip = Join-Path "dist" "$name.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+    $manifest = Join-Path "dist" "update.json"
+    [ordered]@{
+        version = $version
+        file    = "$name.zip"
+        size    = (Get-Item $zip).Length
+        sha256  = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+    } | ConvertTo-Json | Set-Content -Encoding ASCII $manifest
     Write-Host "Package: $zip"
+    Write-Host "Update information: $manifest"
 }
 finally {
     Pop-Location

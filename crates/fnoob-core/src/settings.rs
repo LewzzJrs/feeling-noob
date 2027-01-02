@@ -21,6 +21,8 @@ pub struct Settings {
     pub solo_cues: bool,
     pub midi_out_delay_ms: f32,
     pub language: Language,
+    pub no_update_check: bool,
+    pub last_update_check: u64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -179,6 +181,8 @@ mod tests {
             solo_cues: true,
             midi_out_delay_ms: -3.5,
             language: Language::Indonesian,
+            no_update_check: true,
+            last_update_check: 1_800_000_000,
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);
