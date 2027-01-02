@@ -1,5 +1,6 @@
 use crate::audio_data::{AudioData, AudioPool};
 use crate::clip_mod::{ClipMods, Offsets};
+use crate::delay::{Compensation, DelayLine};
 use crate::midi_out::MidiRoute;
 use crate::session::Session;
 use crate::synth::Synth;
@@ -49,6 +50,7 @@ pub struct TrackPlan {
     pub cursor: usize,
     pub left: Vec<f32>,
     pub right: Vec<f32>,
+    pub comp: Compensation,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -255,6 +257,7 @@ pub struct AudioTrackPlan {
     pub record: bool,
     pub left: Vec<f32>,
     pub right: Vec<f32>,
+    pub comp: Compensation,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -280,6 +283,9 @@ pub struct RenderPlan {
     pub groups: Vec<GroupPlan>,
     pub order: Vec<Node>,
     pub master: f32,
+    pub return_lines: Vec<DelayLine>,
+    pub click_line: DelayLine,
+    pub latency: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,6 +447,17 @@ pub struct GroupPlan {
     pub keys: Vec<(usize, Node)>,
     pub left: Vec<f32>,
     pub right: Vec<f32>,
+    pub comp: Compensation,
+}
+
+impl GroupPlan {
+    pub fn mixed_strip(&self, index: usize) -> StripPlan {
+        StripPlan {
+            route: None,
+            group: self.strip.group.filter(|parent| *parent != index),
+            ..self.strip
+        }
+    }
 }
 
 fn inserts(slots: &[PluginSlot], plugins: &PluginMap) -> Inserts {
@@ -593,6 +610,7 @@ fn audio_track_plans(
                 record: track.record_enabled,
                 left: vec![0.0; MAX_BLOCK],
                 right: vec![0.0; MAX_BLOCK],
+                comp: Compensation::default(),
             }
         })
         .collect()
@@ -648,6 +666,7 @@ fn frozen_plan(
         record: false,
         left: vec![0.0; MAX_BLOCK],
         right: vec![0.0; MAX_BLOCK],
+        comp: Compensation::default(),
     }
 }
 
@@ -710,6 +729,7 @@ fn group_plans_unsorted(
             keys: Vec::new(),
             left: vec![0.0; MAX_BLOCK],
             right: vec![0.0; MAX_BLOCK],
+            comp: Compensation::default(),
         })
         .collect()
 }
@@ -836,6 +856,7 @@ fn track_plans(
                 cursor: 0,
                 left: vec![0.0; MAX_BLOCK],
                 right: vec![0.0; MAX_BLOCK],
+                comp: Compensation::default(),
             }
         })
         .collect()
@@ -917,6 +938,9 @@ impl RenderPlan {
             audio_tracks: audio_track_plans(project, timeline, pool, plugins),
             groups: group_plans(project, timeline, plugins),
             order: Vec::new(),
+            return_lines: vec![DelayLine::default(); MAX_RETURNS],
+            click_line: DelayLine::default(),
+            latency: 0,
             returns: project
                 .returns
                 .iter()

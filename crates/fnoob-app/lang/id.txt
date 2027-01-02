@@ -964,3 +964,6 @@ the downloaded package cannot be opened	paket unduhan tidak bisa dibuka
 the downloaded package is gone	paket unduhan sudah tidak ada
 the update information cannot be read	informasi pembaruan tidak terbaca
 the update information is not valid	informasi pembaruan tidak sah
+Plugin delay compensation: {} ms	Kompensasi latensi plugin: {1} ms
+Delay Compensation	Kompensasi Latensi
+Keep tracks in time when plugins add latency. Turn it off to play instruments live with less delay	Jaga semua track tetap serempak saat plugin menambah latensi. Matikan untuk memainkan instrumen langsung dengan jeda lebih kecil

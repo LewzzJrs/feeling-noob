@@ -179,6 +179,19 @@ impl Plugin {
         }
     }
 
+    pub fn refresh_latency(&mut self) -> bool {
+        let PluginKind::Vst3(plugin) = &self.kind else {
+            return false;
+        };
+        match plugin.changed_latency() {
+            Some(latency) if latency != self.latency => {
+                self.latency = latency;
+                true
+            }
+            _ => false,
+        }
+    }
+
     pub fn take_edited(&self) -> bool {
         match &self.kind {
             PluginKind::Vst3(plugin) => plugin.take_edited(),

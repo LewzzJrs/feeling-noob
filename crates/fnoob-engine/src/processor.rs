@@ -1,4 +1,5 @@
 use crate::audio_data::AudioData;
+use crate::delay::{Compensation, HISTORY, MAX_LATENCY};
 use crate::effects::BuiltinProcessor;
 use crate::metronome::Metronome;
 use crate::midi_out::{MidiOutEvent, MidiOutQueue};
@@ -348,6 +349,10 @@ pub struct Processor {
     midi_out: MidiOutQueue,
     input: Option<Consumer<f32>>,
     plugins: Vec<Option<EngineSlot>>,
+    history: Vec<u64>,
+    block_clock: u64,
+    key_left: Vec<f32>,
+    key_right: Vec<f32>,
     cue_left: Vec<f32>,
     cue_right: Vec<f32>,
     main_left: Vec<f32>,
@@ -413,6 +418,10 @@ pub fn create(sample_rate: u32, channels: u16, plan: Box<RenderPlan>) -> (Proces
         midi_out: MidiOutQueue::new(sample_rate),
         input: None,
         plugins: (0..MAX_PLUGINS).map(|_| None).collect(),
+        history: vec![0; HISTORY],
+        block_clock: 0,
+        key_left: vec![0.0; MAX_BLOCK],
+        key_right: vec![0.0; MAX_BLOCK],
         cue_left: vec![0.0; MAX_BLOCK],
         cue_right: vec![0.0; MAX_BLOCK],
         main_left: vec![0.0; MAX_BLOCK],
@@ -684,9 +693,36 @@ impl Processor {
                 track.mods.carry(&old.mods);
             }
         }
+        self.carry_delays(&mut plan);
         let old = std::mem::replace(&mut self.plan, plan);
         let _ = self.garbage.push(Garbage::Plan(old));
         self.resync();
+    }
+
+    fn carry_delays(&mut self, plan: &mut RenderPlan) {
+        let old = &mut *self.plan;
+        for track in plan.tracks.iter_mut().filter(|t| t.audible) {
+            let same = |t: &&mut TrackPlan| t.id == track.id && t.audible;
+            if let Some(old) = old.tracks.iter_mut().find(same) {
+                track.comp.carry(&mut old.comp);
+            }
+        }
+        for track in plan.audio_tracks.iter_mut().filter(|t| t.audible) {
+            let same = |t: &&mut AudioTrackPlan| t.id == track.id && t.audible;
+            if let Some(old) = old.audio_tracks.iter_mut().find(same) {
+                track.comp.carry(&mut old.comp);
+            }
+        }
+        for group in plan.groups.iter_mut().filter(|g| g.audible) {
+            let same = |g: &&mut crate::plan::GroupPlan| g.id == group.id && g.audible;
+            if let Some(old) = old.groups.iter_mut().find(same) {
+                group.comp.carry(&mut old.comp);
+            }
+        }
+        for (line, old) in plan.return_lines.iter_mut().zip(&mut old.return_lines) {
+            line.carry(old);
+        }
+        plan.click_line.carry(&mut old.click_line);
     }
 
     fn set_live_track(&mut self, track: Option<Id>) {
@@ -917,24 +953,27 @@ impl Processor {
     }
 
     fn tap(&self, tap: Tap, f: usize) -> (f32, f32) {
-        let position = self.positions[f];
         let heard = match tap {
             Tap::Silent => None,
             Tap::Main => Some((self.heard_left[f], self.heard_right[f])),
             Tap::Node(Node::Track(i)) => {
                 Some(&self.plan.tracks[i]).filter(|t| t.audible).map(|t| {
-                    let strip = t.strip.at(&t.envelopes, position, t.mods.offsets(f));
+                    let strip =
+                        t.strip
+                            .at(&t.envelopes, self.past(f, t.comp.time), t.mods.offsets(f));
                     (t.left[f] * strip.left, t.right[f] * strip.right)
                 })
             }
             Tap::Node(Node::Audio(i)) => Some(&self.plan.audio_tracks[i])
                 .filter(|t| t.audible)
                 .map(|t| {
-                    let strip = t.strip.at(&t.envelopes, position, t.mods.offsets(f));
+                    let strip =
+                        t.strip
+                            .at(&t.envelopes, self.past(f, t.comp.time), t.mods.offsets(f));
                     (t.left[f] * strip.left, t.right[f] * strip.right)
                 }),
             Tap::Group(i) => Some(&self.plan.groups[i]).filter(|g| g.audible).map(|g| {
-                let strip = g.strip.at(&g.envelopes, position, None);
+                let strip = g.strip.at(&g.envelopes, self.past(f, g.comp.time), None);
                 (g.left[f] * strip.left, g.right[f] * strip.right)
             }),
         };
@@ -1247,7 +1286,9 @@ impl Processor {
             }
             let position = self.position;
             self.positions[f] = position;
-            self.click[f] = self.metronome.next_sample();
+            self.history[history_index(self.clock + f as u64)] = position;
+            let click = self.metronome.next_sample();
+            self.click[f] = self.plan.click_line.step((click, click)).0;
             for track in &mut self.plan.tracks {
                 if track.audible {
                     let begin = timed.then(Instant::now);
@@ -1299,7 +1340,14 @@ impl Processor {
                 self.position += 1;
             }
         }
+        self.block_clock = self.clock;
         self.clock += frames as u64;
+        for track in self.plan.audio_tracks.iter_mut().filter(|t| t.audible) {
+            track
+                .comp
+                .own
+                .run(&mut track.left[..frames], &mut track.right[..frames]);
+        }
         let transport = self.transport(started_playing, start);
         self.cue_left[..frames].fill(0.0);
         self.cue_right[..frames].fill(0.0);
@@ -1324,13 +1372,7 @@ impl Processor {
                         continue;
                     }
                     let begin = Instant::now();
-                    feed_keys(
-                        &mut self.plugins,
-                        &self.plan.tracks[index].keys,
-                        &self.plan.tracks,
-                        &self.plan.audio_tracks,
-                        frames,
-                    );
+                    self.feed_keys(KeyUser::Track(index), frames);
                     let track = &mut self.plan.tracks[index];
                     if let Some(plugin) = plugin_of_mut(&mut self.plugins, track.instrument) {
                         run_plugin(
@@ -1340,6 +1382,10 @@ impl Processor {
                             &transport,
                         );
                     }
+                    track
+                        .comp
+                        .own
+                        .run(&mut track.left[..frames], &mut track.right[..frames]);
                     apply_device_automation(
                         &mut self.plugins,
                         &track.device_automation,
@@ -1354,14 +1400,17 @@ impl Processor {
                         &transport,
                     );
                     for f in 0..frames {
-                        let track = &self.plan.tracks[index];
-                        let strip = track.strip.at(
-                            &track.envelopes,
-                            self.positions[f],
-                            track.mods.offsets(f),
-                        );
-                        let (left, right) = (track.left[f], track.right[f]);
-                        self.mix_frame(&strip, left, right, f);
+                        let (out_at, send_at) = self.fader_times(&self.plan.tracks[index].comp, f);
+                        let track = &mut self.plan.tracks[index];
+                        let raw = (track.left[f], track.right[f]);
+                        let offsets = track.mods.offsets(f);
+                        let strip = track.strip.at(&track.envelopes, out_at, offsets);
+                        let late = track
+                            .comp
+                            .late_send(raw)
+                            .map(|sent| (track.strip.at(&track.envelopes, send_at, offsets), sent));
+                        let direct = track.comp.out.step(raw);
+                        self.mix_frame(&strip, direct, late, f);
                     }
                     spend(&mut self.spent, self.plan.tracks[index].strip.meter, begin);
                 }
@@ -1374,17 +1423,12 @@ impl Processor {
                         for f in 0..frames {
                             let (left, right) = self.tap(Tap::Node(source), f);
                             let track = &mut self.plan.audio_tracks[index];
+                            let (left, right) = track.comp.monitor.step((left, right));
                             track.left[f] += left;
                             track.right[f] += right;
                         }
                     }
-                    feed_keys(
-                        &mut self.plugins,
-                        &self.plan.audio_tracks[index].keys,
-                        &self.plan.tracks,
-                        &self.plan.audio_tracks,
-                        frames,
-                    );
+                    self.feed_keys(KeyUser::Audio(index), frames);
                     let track = &mut self.plan.audio_tracks[index];
                     apply_device_automation(
                         &mut self.plugins,
@@ -1400,14 +1444,18 @@ impl Processor {
                         &transport,
                     );
                     for f in 0..frames {
-                        let track = &self.plan.audio_tracks[index];
-                        let strip = track.strip.at(
-                            &track.envelopes,
-                            self.positions[f],
-                            track.mods.offsets(f),
-                        );
-                        let (left, right) = (track.left[f], track.right[f]);
-                        self.mix_frame(&strip, left, right, f);
+                        let (out_at, send_at) =
+                            self.fader_times(&self.plan.audio_tracks[index].comp, f);
+                        let track = &mut self.plan.audio_tracks[index];
+                        let raw = (track.left[f], track.right[f]);
+                        let offsets = track.mods.offsets(f);
+                        let strip = track.strip.at(&track.envelopes, out_at, offsets);
+                        let late = track
+                            .comp
+                            .late_send(raw)
+                            .map(|sent| (track.strip.at(&track.envelopes, send_at, offsets), sent));
+                        let direct = track.comp.out.step(raw);
+                        self.mix_frame(&strip, direct, late, f);
                     }
                     spend(
                         &mut self.spent,
@@ -1422,13 +1470,7 @@ impl Processor {
                 continue;
             }
             let begin = Instant::now();
-            feed_keys(
-                &mut self.plugins,
-                &self.plan.groups[index].keys,
-                &self.plan.tracks,
-                &self.plan.audio_tracks,
-                frames,
-            );
+            self.feed_keys(KeyUser::Group(index), frames);
             {
                 let group = &mut self.plan.groups[index];
                 apply_device_automation(&mut self.plugins, &group.device_automation, None, start);
@@ -1441,12 +1483,17 @@ impl Processor {
                 );
             }
             for f in 0..frames {
-                let group = &self.plan.groups[index];
-                let mut strip = group.strip.at(&group.envelopes, self.positions[f], None);
-                strip.route = None;
-                strip.group = strip.group.filter(|p| *p != index);
-                let (left, right) = (group.left[f], group.right[f]);
-                self.mix_frame(&strip, left, right, f);
+                let (out_at, send_at) = self.fader_times(&self.plan.groups[index].comp, f);
+                let group = &mut self.plan.groups[index];
+                let raw = (group.left[f], group.right[f]);
+                let base = group.mixed_strip(index);
+                let strip = base.at(&group.envelopes, out_at, None);
+                let late = group
+                    .comp
+                    .late_send(raw)
+                    .map(|sent| (base.at(&group.envelopes, send_at, None), sent));
+                let direct = group.comp.out.step(raw);
+                self.mix_frame(&strip, direct, late, f);
             }
             spend(&mut self.spent, self.plan.groups[index].strip.meter, begin);
         }
@@ -1459,6 +1506,10 @@ impl Processor {
                 &mut self.return_left[index][..frames],
                 &mut self.return_right[index][..frames],
                 &transport,
+            );
+            self.plan.return_lines[index].run(
+                &mut self.return_left[index][..frames],
+                &mut self.return_right[index][..frames],
             );
             spend(&mut self.spent, self.plan.returns[index].meter, begin);
         }
@@ -1632,7 +1683,75 @@ fn run_inserts(
 }
 
 impl Processor {
-    fn mix_frame(&mut self, strip: &StripPlan, left: f32, right: f32, f: usize) {
+    fn past(&self, f: usize, lag: u32) -> u64 {
+        if lag == 0 {
+            return self.positions[f];
+        }
+        let lag = u64::from(lag.min(MAX_LATENCY));
+        self.history[history_index((self.block_clock + f as u64).wrapping_sub(lag))]
+    }
+
+    fn fader_times(&self, comp: &Compensation, f: usize) -> (u64, u64) {
+        (self.past(f, comp.out_time), self.past(f, comp.send_time))
+    }
+
+    fn feed_keys(&mut self, user: KeyUser, frames: usize) {
+        let plan = &mut *self.plan;
+        let lines = match user {
+            KeyUser::Track(i) => std::mem::take(&mut plan.tracks[i].comp.keys),
+            KeyUser::Audio(i) => std::mem::take(&mut plan.audio_tracks[i].comp.keys),
+            KeyUser::Group(i) => std::mem::take(&mut plan.groups[i].comp.keys),
+        };
+        let mut lines = lines;
+        let keys = match user {
+            KeyUser::Track(i) => &plan.tracks[i].keys,
+            KeyUser::Audio(i) => &plan.audio_tracks[i].keys,
+            KeyUser::Group(i) => &plan.groups[i].keys,
+        };
+        for (n, (slot, source)) in keys.iter().enumerate() {
+            let source = match *source {
+                Node::Track(i) => plan
+                    .tracks
+                    .get(i)
+                    .filter(|t| t.audible)
+                    .map(|t| (&t.left[..frames], &t.right[..frames])),
+                Node::Audio(i) => plan
+                    .audio_tracks
+                    .get(i)
+                    .filter(|t| t.audible)
+                    .map(|t| (&t.left[..frames], &t.right[..frames])),
+            };
+            let buffers = match (source, lines.get_mut(n).filter(|l| l.length() > 0)) {
+                (Some((left, right)), Some(line)) => {
+                    let (key_left, key_right) =
+                        (&mut self.key_left[..frames], &mut self.key_right[..frames]);
+                    key_left.copy_from_slice(left);
+                    key_right.copy_from_slice(right);
+                    line.run(key_left, key_right);
+                    Some((&*key_left, &*key_right))
+                }
+                (source, _) => source,
+            };
+            match self.plugins.get_mut(*slot) {
+                Some(Some(EngineSlot::Builtin(effect))) => effect.set_key(buffers, frames),
+                Some(Some(EngineSlot::Vst3(plugin))) => plugin.set_key(buffers, frames),
+                _ => {}
+            }
+        }
+        match user {
+            KeyUser::Track(i) => plan.tracks[i].comp.keys = lines,
+            KeyUser::Audio(i) => plan.audio_tracks[i].comp.keys = lines,
+            KeyUser::Group(i) => plan.groups[i].comp.keys = lines,
+        }
+    }
+
+    fn mix_frame(
+        &mut self,
+        strip: &StripPlan,
+        (left, right): (f32, f32),
+        late: Option<(StripPlan, (f32, f32))>,
+        f: usize,
+    ) {
         let post = (left * strip.left, right * strip.right);
         if strip.cue {
             self.cue_left[f] += left * std::f32::consts::FRAC_1_SQRT_2;
@@ -1652,6 +1771,15 @@ impl Processor {
             self.main_left[f] += post.0;
             self.main_right[f] += post.1;
         }
+        match &late {
+            Some((strip, sent)) => self.send_frame(strip, *sent, f),
+            None => self.send_frame(strip, (left, right), f),
+        }
+        peak(&mut self.peaks, strip.meter, post.0, post.1);
+    }
+
+    fn send_frame(&mut self, strip: &StripPlan, (left, right): (f32, f32), f: usize) {
+        let post = (left * strip.left, right * strip.right);
         for index in 0..MAX_RETURNS {
             let send = strip.sends[index];
             if send > 0.0 {
@@ -1664,34 +1792,18 @@ impl Processor {
                 self.return_right[index][f] += source.1 * send;
             }
         }
-        peak(&mut self.peaks, strip.meter, post.0, post.1);
     }
 }
 
-fn feed_keys(
-    plugins: &mut [Option<EngineSlot>],
-    keys: &[(usize, Node)],
-    tracks: &[TrackPlan],
-    audio: &[AudioTrackPlan],
-    frames: usize,
-) {
-    for (slot, source) in keys {
-        let buffers = match *source {
-            Node::Track(i) => tracks
-                .get(i)
-                .filter(|t| t.audible)
-                .map(|t| (&t.left[..frames], &t.right[..frames])),
-            Node::Audio(i) => audio
-                .get(i)
-                .filter(|t| t.audible)
-                .map(|t| (&t.left[..frames], &t.right[..frames])),
-        };
-        match plugins.get_mut(*slot) {
-            Some(Some(EngineSlot::Builtin(effect))) => effect.set_key(buffers, frames),
-            Some(Some(EngineSlot::Vst3(plugin))) => plugin.set_key(buffers, frames),
-            _ => {}
-        }
-    }
+#[derive(Clone, Copy)]
+enum KeyUser {
+    Track(usize),
+    Audio(usize),
+    Group(usize),
+}
+
+fn history_index(clock: u64) -> usize {
+    clock as usize & (HISTORY - 1)
 }
 
 fn passes(chance: u8, rng: &mut u64) -> bool {

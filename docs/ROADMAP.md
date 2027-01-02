@@ -18,18 +18,14 @@ Features that are **not** in the MVP. Order within each group is a rough priorit
 
 | In the MVP | Later | Reference |
 |---|---|---|
-| One tempo and one time signature per project | Tempo map and meter changes | SPEC 4.1 |
 | Destructive quantize on selected notes | Non-destructive per-region quantize (strength, swing) | SPEC F3 |
-| Audio recording ignores the loop | Take folders and comping | SPEC F6 |
 | One new region per MIDI take without loop | Selectable merge/replace modes | SPEC F6 |
-| WAV only, sample rate must match the project | Other formats (FLAC, MP3, OGG) + resampling | SPEC 5.5 |
 | Whole audio files loaded into memory | Disk streaming | SPEC 5.5 |
 | Single-threaded graph | Parallel track processing | SPEC 5.3 |
 | Snapshot undo of the whole project | Change-based undo (less memory) | SPEC 4.6 |
 | Up to 8 return tracks, one send per return, nested groups, output to Main, none or an audio track, sidechain for Compressor and Gate | Returns sending to returns, sidechain for plugins | SPEC F4 |
 | At most 4 inserts per strip | Unlimited slots | SPEC F4 |
 | VST3 processed in-process | Out-of-process plugin processing (full crash isolation) | SPEC 5.6 |
-| No plugin delay compensation (PDC) | Automatic PDC | SPEC 5.3 |
 | Bounce to stereo WAV only, no dither/normalize | Dither, normalize, mono, other formats, per-track export | SPEC F8 |
 | Fixed shortcuts | User-editable shortcuts | SPEC 6 |
 | Incoming MIDI timestamps rounded to the audio block | Precise timestamps from `midir` | SPEC 5.1 |
@@ -114,6 +110,8 @@ Done in Phase 45: File > Export DAWproject and Import DAWproject exchange projec
 Done in Phase 46: the interface is available in English and Indonesian. Options > Language switches at once and the choice is kept in the settings.
 
 Done in Phase 47: an installed copy looks for a new version once a day, downloads it on request, checks it and installs it with a restart. Options > Check for Updates looks at once, and the daily check can be turned off there.
+
+Done in Phase 48: plugins that add latency no longer pull tracks apart. Every path through tracks, groups, returns, routing and sidechains is delayed to match the slowest one, volume and send automation follow, and recordings and exports are placed without the added time. Options > Delay Compensation turns it off for live playing.
 
 ## 4. Plugins and formats
 

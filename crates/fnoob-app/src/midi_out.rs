@@ -72,7 +72,8 @@ impl App {
             return;
         };
         let latency = self.audio.as_ref().map_or(0.0, |(output, _)| {
-            output.latency_frames() as f64 * 1000.0 / f64::from(output.sample_rate.max(1))
+            (output.latency_frames() + self.plugin_latency) as f64 * 1000.0
+                / f64::from(output.sample_rate.max(1))
         });
         let delay = (latency + f64::from(self.settings.midi_out_delay_ms)).max(0.0);
         open.set_delay(Duration::from_secs_f64(delay / 1000.0));

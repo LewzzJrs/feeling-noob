@@ -12,6 +12,7 @@ use vst3::Steinberg::Vst::ProcessContext_::StatesAndFlags_::{
     kPlaying, kProjectTimeMusicValid, kTempoValid, kTimeSigValid,
 };
 use vst3::Steinberg::Vst::ProcessModes_::kRealtime;
+use vst3::Steinberg::Vst::RestartFlags_::kLatencyChanged;
 use vst3::Steinberg::Vst::SymbolicSampleSizes_::kSample32;
 use vst3::Steinberg::Vst::{
     AudioBusBuffers, AudioBusBuffers__type0, BusInfo, Event, Event__type0, IAudioProcessor,
@@ -358,6 +359,20 @@ impl Vst3Plugin {
                 .then(|| stream.bytes())
         });
         Ok((stream.bytes(), controller))
+    }
+
+    pub fn changed_latency(&self) -> Option<u32> {
+        let flag = kLatencyChanged;
+        let flags = self
+            .shared
+            .handler
+            .restart
+            .fetch_and(!flag, Ordering::AcqRel);
+        if flags & flag == 0 {
+            return None;
+        }
+        let processor = self.shared.component.cast::<IAudioProcessor>()?;
+        Some(unsafe { processor.getLatencySamples() })
     }
 
     pub fn take_edited(&self) -> bool {

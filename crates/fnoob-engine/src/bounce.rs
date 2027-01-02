@@ -43,26 +43,28 @@ fn render(
     request: &BounceRequest,
     progress: &AtomicU64,
     cancel: &AtomicBool,
+    skip: u64,
 ) -> Result<(), String> {
     let part = part_path(&request.path);
     let spec = wav_spec(2, request.sample_rate, request.format);
     let mut writer = hound::WavWriter::create(&part, spec).map_err(|e| e.to_string())?;
     let mut buffer = vec![0.0f32; MAX_BLOCK * 2];
     let mut done = 0u64;
-    while done < request.frames {
+    while done < request.frames + skip {
         if cancel.load(Ordering::Acquire) {
             drop(writer);
             let _ = std::fs::remove_file(&part);
             return Err("cancelled".into());
         }
-        let block = (request.frames - done).min(MAX_BLOCK as u64) as usize;
+        let block = (request.frames + skip - done).min(MAX_BLOCK as u64) as usize;
         let out = &mut buffer[..block * 2];
         processor.process(out);
-        for &sample in out.iter() {
+        let late = skip.saturating_sub(done).min(block as u64) as usize;
+        for &sample in &out[late * 2..] {
             write_sample(&mut writer, request.format, sample).map_err(|e| e.to_string())?;
         }
         done += block as u64;
-        progress.store(done, Ordering::Release);
+        progress.store(done.saturating_sub(skip), Ordering::Release);
     }
     writer.finalize().map_err(|e| e.to_string())?;
     std::fs::rename(&part, &request.path).map_err(|e| e.to_string())
@@ -79,6 +81,7 @@ pub fn start_bounce(mut request: BounceRequest) -> Result<BounceJob, String> {
         &mut request.plan,
         Box::new(RenderPlan::idle(request.sample_rate)),
     );
+    let skip = u64::from(plan.latency);
     let (mut processor, mut handle) = create(request.sample_rate, 2, plan);
     for (slot, plugin) in request.plugins.drain(..) {
         handle
@@ -110,8 +113,14 @@ pub fn start_bounce(mut request: BounceRequest) -> Result<BounceJob, String> {
     let handle = std::thread::Builder::new()
         .name("fnoob-bounce".into())
         .spawn(move || {
-            let result = render(&mut processor, &request, &thread_progress, &thread_cancel)
-                .map(|()| request.path.clone());
+            let result = render(
+                &mut processor,
+                &request,
+                &thread_progress,
+                &thread_cancel,
+                skip,
+            )
+            .map(|()| request.path.clone());
             BounceOutcome {
                 result,
                 engine: (processor, handle),
@@ -255,5 +264,37 @@ mod tests {
         assert_eq!(outcome.result, Err("cancelled".into()));
         assert!(!path.exists() && !part_path(&path).exists());
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn late_plans_are_bounced_without_a_gap() {
+        let dir = std::env::temp_dir().join(format!("fnoob-late-{}", std::process::id()));
+        let run = |name: &str, latency: u32| {
+            let mut plan = RenderPlan::from_project(&project(), 48_000);
+            plan.compensate(&[(200, latency)].into());
+            plan.latency = latency;
+            plan.click_line = crate::delay::DelayLine::new(latency);
+            for track in &mut plan.tracks {
+                track.comp.out = crate::delay::DelayLine::new(latency);
+            }
+            let job = start_bounce(BounceRequest {
+                plan: Box::new(plan),
+                sample_rate: 48_000,
+                start: 0,
+                frames: 30_000,
+                path: dir.join(name),
+                format: RecordFormat::Float32,
+                plugins: Vec::new(),
+                builtins: Vec::new(),
+            })
+            .unwrap();
+            let path = job.finish().result.unwrap();
+            load_wav(&path, 48_000).unwrap()
+        };
+        let (plain, late) = (run("plain.wav", 0), run("late.wav", 3000));
+        assert_eq!((plain.frames, late.frames), (30_000, 30_000));
+        assert!((0..30_000).any(|f| plain.frame(f).0.abs() > 0.01));
+        assert!((0..30_000).all(|f| plain.frame(f) == late.frame(f)));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

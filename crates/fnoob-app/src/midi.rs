@@ -38,6 +38,11 @@ impl Take {
     }
 }
 
+fn heard_at(sample: u64, latency: u64, loop_start: u64) -> u64 {
+    let earliest = if sample >= loop_start { loop_start } else { 0 };
+    sample.saturating_sub(latency).max(earliest)
+}
+
 impl App {
     pub(crate) fn refresh_midi_inputs(&mut self) {
         match list_midi_inputs() {
@@ -188,9 +193,15 @@ impl App {
             return;
         };
         let recording = engine.is_recording();
+        let range = self.project.loop_range;
+        let loop_start = if range.enabled {
+            timeline.tick_to_sample(range.start_tick)
+        } else {
+            0
+        };
         while let Some(event) = engine.pop_recorded() {
             take.event(
-                timeline.sample_to_tick(event.sample),
+                timeline.sample_to_tick(heard_at(event.sample, self.plugin_latency, loop_start)),
                 event.pitch,
                 event.velocity,
             );
@@ -231,5 +242,19 @@ impl App {
             self.selection.regions = vec![id];
             self.message = Some(format!("Recorded {} notes.", take.notes.len()));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heard_at;
+
+    #[test]
+    fn recorded_notes_move_back_to_what_was_heard() {
+        assert_eq!(heard_at(5000, 0, 0), 5000);
+        assert_eq!(heard_at(5000, 700, 0), 4300);
+        assert_eq!(heard_at(300, 700, 0), 0);
+        assert_eq!(heard_at(4100, 700, 4000), 4000);
+        assert_eq!(heard_at(3900, 700, 4000), 3200);
     }
 }

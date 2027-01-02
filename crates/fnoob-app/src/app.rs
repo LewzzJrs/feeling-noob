@@ -141,6 +141,8 @@ pub struct App {
     pub(crate) cleanup: Option<Vec<String>>,
     pub(crate) bounce_dialog: Option<crate::bounce::BounceDialog>,
     pub(crate) bounce: Option<crate::bounce::ActiveBounce>,
+    pub(crate) plugin_latency: u64,
+    pub(crate) track_latency: std::collections::HashMap<Id, u64>,
     pub(crate) history: History,
     pub(crate) selection: Selection,
     pub(crate) clipboard: Vec<Region>,
@@ -259,6 +261,8 @@ impl App {
             cleanup: None,
             bounce_dialog: None,
             bounce: None,
+            plugin_latency: 0,
+            track_latency: std::collections::HashMap::new(),
             history: History::default(),
             selection: Selection::default(),
             clipboard: Vec::new(),
@@ -477,6 +481,16 @@ impl App {
             &self.plugins.map(),
         ));
         plan.route_midi(&self.project, &ports);
+        if !self.settings.no_delay_compensation {
+            plan.compensate(&self.plugins.latencies());
+        }
+        self.plugin_latency = u64::from(plan.latency);
+        self.track_latency = self
+            .project
+            .tracks
+            .iter()
+            .map(|t| (t.id, u64::from(plan.track_latency(t.id))))
+            .collect();
         self.send(EngineCommand::SetPlan(plan));
     }
 
@@ -1744,6 +1758,22 @@ impl App {
                     self.musical.on,
                     Command::ToggleMusicalTyping,
                 );
+                let compensated = !self.settings.no_delay_compensation;
+                if ui
+                    .add(egui::Button::selectable(
+                        compensated,
+                        tr("Delay Compensation"),
+                    ))
+                    .on_hover_text(tr(
+                        "Keep tracks in time when plugins add latency. Turn it off to play instruments live with less delay",
+                    ))
+                    .clicked()
+                {
+                    self.settings.no_delay_compensation = compensated;
+                    self.save_settings();
+                    self.sync_plan();
+                    ui.close();
+                }
                 let scale = self.project.scale.enabled;
                 if ui
                     .add(egui::Button::selectable(scale, tr("Highlight Scales")))
@@ -1921,7 +1951,11 @@ impl App {
                         "Latency: output {:.1} ms, input {:.1} ms. Recordings are shifted by {} samples.",
                         out as f64 / rate,
                         inp as f64 / rate,
-                        out + inp
+                        out + inp + self.plugin_latency
+                    ));
+                    ui.label(trf!(
+                        "Plugin delay compensation: {:.1} ms",
+                        self.plugin_latency as f64 / rate
                     ));
                 }
                 ui.horizontal(|ui| {

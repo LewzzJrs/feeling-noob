@@ -9,6 +9,18 @@ use std::sync::Arc;
 #[global_allocator]
 static ALLOCATOR: AllocDisabler = AllocDisabler;
 
+fn late_plan(
+    project: &Project,
+    pool: &AudioPool,
+    map: &fnoob_engine::plan::PluginMap,
+    latency: u32,
+) -> Box<RenderPlan> {
+    let mut plan = RenderPlan::build(project, 48_000, pool, map);
+    plan.compensate(&[(0, latency), (2, 60), (5, 130)].into());
+    assert!(plan.latency > latency);
+    Box::new(plan)
+}
+
 #[test]
 fn process_does_not_allocate() {
     let mut project = Project::new("t", 48_000);
@@ -77,6 +89,12 @@ fn process_does_not_allocate() {
             .strip
             .inserts
             .push(fnoob_core::model::PluginSlot::builtin(*id, *effect));
+    }
+    let key = project.tracks[0].id;
+    for slot in &mut project.tracks[1].strip.inserts {
+        if slot.takes_sidechain() {
+            slot.sidechain = Some(key);
+        }
     }
     for (id, effect) in &builtin_slots[4..] {
         project.returns[1]
@@ -165,11 +183,7 @@ fn process_does_not_allocate() {
     project.punch.punch_in = true;
     project.punch.punch_out = true;
     project.metronome.count_in_enabled = true;
-    let (mut processor, mut handle) = create(
-        48_000,
-        2,
-        Box::new(RenderPlan::build(&project, 48_000, &pool, &map)),
-    );
+    let (mut processor, mut handle) = create(48_000, 2, late_plan(&project, &pool, &map, 700));
     for (index, (_, effect)) in builtin_slots.iter().enumerate() {
         handle
             .send(Command::InstallBuiltin {
@@ -215,7 +229,7 @@ fn process_does_not_allocate() {
             ],
         }),
         Command::SetLiveTrack(Some(track)),
-        Command::SetPlan(Box::new(RenderPlan::build(&project, 48_000, &pool, &map))),
+        Command::SetPlan(late_plan(&project, &pool, &map, 900)),
         Command::Preview {
             track,
             pitch: 70,

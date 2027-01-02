@@ -23,6 +23,7 @@ pub struct Settings {
     pub language: Language,
     pub no_update_check: bool,
     pub last_update_check: u64,
+    pub no_delay_compensation: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -183,6 +184,7 @@ mod tests {
             language: Language::Indonesian,
             no_update_check: true,
             last_update_check: 1_800_000_000,
+            no_delay_compensation: true,
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), settings);

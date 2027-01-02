@@ -3,6 +3,7 @@ pub mod audio_data;
 pub mod bounce;
 pub mod clip_mod;
 pub mod decode;
+pub mod delay;
 pub mod device;
 pub mod effects;
 pub mod metronome;

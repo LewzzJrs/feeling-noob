@@ -97,3 +97,51 @@ fn plugin_lists_its_automatable_parameters() {
     assert_no_alloc(|| instance.process(&mut left, &mut right, &transport));
     assert!(plugin.normalized(mix).is_some());
 }
+
+#[test]
+#[ignore = "needs FNOOB_LATE_PLUGIN with the path of a plugin that adds latency"]
+fn a_late_plugin_lines_up_with_the_song() {
+    let path = std::env::var("FNOOB_LATE_PLUGIN").unwrap();
+    let info = scan(Path::new(&path)).unwrap().remove(0);
+    let module = Module::load(Path::new(&path)).unwrap();
+    let (plugin, instance) = instantiate(&module, &info, 48_000.0, MAX_BLOCK, None).unwrap();
+    let mut project = Project::new("t", 48_000);
+    project.metronome.enabled = false;
+    let track = add_track(&mut project, TrackKind::Audio);
+    let file = add_audio_file(&mut project, "audio/click.wav".into(), 1, 48_000);
+    add_audio_region(&mut project, track, 0, file, 0);
+    let mut slot = PluginSlot::builtin(
+        project.alloc_id(),
+        fnoob_core::effects::BuiltinEffect::all()[0],
+    );
+    slot.builtin = None;
+    let plugins = PluginMap::from([(slot.id, 7)]);
+    project.track_mut(track).unwrap().strip.inserts.push(slot);
+    let mut samples = vec![0.0; 48_000];
+    samples[24_000] = 0.5;
+    let pool = AudioPool::from([(file, Arc::new(AudioData::from_samples(1, samples)))]);
+    let mut plan = RenderPlan::build(&project, 48_000, &pool, &plugins);
+    plan.compensate(&[(7, plugin.latency)].into());
+    let latency = plan.latency as usize;
+    let (mut processor, mut handle) = create(48_000, 2, Box::new(plan));
+    handle
+        .send(Command::InstallPlugin {
+            slot: 7,
+            plugin: instance,
+        })
+        .unwrap();
+    handle.send(Command::Play).unwrap();
+    let mut out = vec![0.0f32; 2 * (48_000 + latency)];
+    for chunk in out.chunks_mut(1024) {
+        processor.process(chunk);
+    }
+    let loudest = (0..48_000)
+        .max_by(|a, b| {
+            let level = |f: usize| out[(f + latency) * 2].abs();
+            level(*a).total_cmp(&level(*b))
+        })
+        .unwrap();
+    println!("{}: latency {latency}, click at {loudest}", info.name);
+    assert!(latency > 0, "this plugin adds no latency");
+    assert!(loudest.abs_diff(24_000) <= 2);
+}

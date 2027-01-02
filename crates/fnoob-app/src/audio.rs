@@ -214,6 +214,17 @@ impl App {
         }
     }
 
+    fn source_latency(&self, track: fnoob_core::model::Id) -> u64 {
+        use fnoob_core::model::InputSource;
+        match self.project.track(track).and_then(|t| t.input_from) {
+            Some(InputSource::Track(source)) => {
+                self.track_latency.get(&source).copied().unwrap_or(0)
+            }
+            Some(InputSource::Main) => self.plugin_latency,
+            None => 0,
+        }
+    }
+
     fn finish_audio_take(&mut self) {
         let Some(take) = self.audio_take.take() else {
             return;
@@ -221,7 +232,8 @@ impl App {
         let start = self.audio.as_ref().and_then(|(_, e)| e.audio_take_start());
         let overruns = self.audio.as_ref().map_or(0, |(_, e)| e.record_overruns());
         let latency = self.audio.as_ref().map_or(0, |(o, _)| o.latency_frames())
-            + self.input.as_ref().map_or(0, |i| i.latency_frames());
+            + self.input.as_ref().map_or(0, |i| i.latency_frames())
+            + self.plugin_latency;
         let files = match take.recorder.finish() {
             Ok(files) => files,
             Err(e) => {
@@ -258,19 +270,24 @@ impl App {
                 })
                 .collect()
         };
-        let (outside, inside) = (place(latency), place(0));
-        if take
+        let placed: Vec<_> = take
             .tracks
             .iter()
-            .all(|t| if t.2 { &inside } else { &outside }.is_empty())
-        {
+            .map(|(track, _, internal)| {
+                place(if *internal {
+                    self.source_latency(*track)
+                } else {
+                    latency
+                })
+            })
+            .collect();
+        if placed.iter().all(Vec::is_empty) {
             self.message = Some("The recording was shorter than the latency.".into());
             return;
         }
         let mut created = Vec::new();
         self.edit(|p| {
-            for ((track, rel, internal), file) in take.tracks.iter().zip(&files) {
-                let placed = if *internal { &inside } else { &outside };
+            for (((track, rel, _), file), placed) in take.tracks.iter().zip(&files).zip(&placed) {
                 let file_id = edit::add_audio_file(p, rel.clone(), file.channels, file.frames);
                 let mut lanes = Vec::new();
                 for &(tick, offset, length) in placed {
@@ -300,8 +317,8 @@ impl App {
                 }
             }
         });
-        for (track, _, internal) in &take.tracks {
-            if if *internal { &inside } else { &outside }.len() > 1 {
+        for ((track, _, _), placed) in take.tracks.iter().zip(&placed) {
+            if placed.len() > 1 {
                 self.takes_open.insert(*track);
             }
         }

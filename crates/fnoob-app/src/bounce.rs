@@ -128,6 +128,7 @@ impl App {
         project.loop_range.enabled = false;
         let rate = self.sample_rate();
         let mut plan = RenderPlan::build(&project, rate, &self.pool, &map);
+        plan.compensate(&crate::plugins::bounce_latencies(&processors, &plugins));
         plan.metronome = false;
         plan.count_in_beats = 0;
         let request = BounceRequest {
@@ -232,6 +233,7 @@ impl App {
             }
         }
         let mut plan = RenderPlan::build(&project, rate, &self.pool, &map);
+        plan.compensate(&crate::plugins::bounce_latencies(&processors, &plugins));
         plan.metronome = false;
         plan.count_in_beats = 0;
         let request = BounceRequest {

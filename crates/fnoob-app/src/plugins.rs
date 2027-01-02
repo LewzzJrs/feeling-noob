@@ -11,6 +11,7 @@ use fnoob_core::model::{
     Id, Instrument, MAX_INSERTS, PluginSlot, Project, SamplerParams, SynthParams,
 };
 use fnoob_engine::Command as EngineCommand;
+use fnoob_engine::delay::PluginLatencies;
 use fnoob_engine::effects::BuiltinProcessor;
 use fnoob_engine::plan::{MAX_BLOCK, MAX_PLUGINS, PluginMap};
 use fnoob_platform::plugin::{ClassInfo, Editor, Module, Plugin, instantiate};
@@ -63,6 +64,17 @@ impl InstrumentChoice {
             Self::Vst3(entry) => entry.detail(),
         }
     }
+}
+
+pub fn bounce_latencies(
+    processors: &[(usize, Box<fnoob_platform::plugin::PluginProcessor>)],
+    plugins: &[Plugin],
+) -> PluginLatencies {
+    processors
+        .iter()
+        .zip(plugins)
+        .map(|((slot, _), plugin)| (*slot, plugin.latency))
+        .collect()
 }
 
 pub type BouncePlugins = (
@@ -137,6 +149,16 @@ impl PluginHost {
         self.loaded
             .iter()
             .map(|(&id, loaded)| (id, loaded.engine_slot))
+            .collect()
+    }
+
+    pub fn latencies(&self) -> PluginLatencies {
+        self.loaded
+            .values()
+            .filter_map(|loaded| match &loaded.kind {
+                LoadedKind::Vst3 { plugin, .. } => Some((loaded.engine_slot, plugin.latency)),
+                LoadedKind::Builtin(_) => None,
+            })
             .collect()
     }
 
@@ -316,6 +338,7 @@ impl App {
             }
         }
         let mut edited = false;
+        let mut late = false;
         for loaded in self.plugins.loaded.values_mut() {
             if let LoadedKind::Vst3 { plugin, editor } = &mut loaded.kind {
                 if editor.as_ref().is_some_and(Editor::is_closed) {
@@ -323,7 +346,11 @@ impl App {
                 }
                 plugin.idle();
                 edited |= plugin.take_edited();
+                late |= plugin.refresh_latency();
             }
+        }
+        if late {
+            self.sync_plan();
         }
         self.plugins.edited |= edited;
     }
